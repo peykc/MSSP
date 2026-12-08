@@ -18,6 +18,7 @@ const ROUTES = new Map([
   ["/v1/views/counts", { methods: ["GET"], handler: handleViewCounts }],
   ["/v1/visitors/record", { methods: ["POST"], handler: handleVisitorRecord }],
   ["/v1/visitors/total", { methods: ["GET"], handler: handleVisitorTotal }],
+  ["/v1/visitors/daily", { methods: ["GET"], handler: handleDailyVisitors }],
   ["/v1/presence/heartbeat", { methods: ["POST"], handler: handlePresenceHeartbeat }],
   ["/v1/presence/online", { methods: ["GET"], handler: handlePresenceOnline }],
   ["/v1/presence/peaks", { methods: ["GET"], handler: handlePresencePeaks }],
@@ -183,6 +184,17 @@ async function handleVisitorTotal(_request, env, origin, url) {
   ).all();
   return jsonResponse({
     total: normalizeCount(result.results?.[0]?.total),
+  }, 200, origin);
+}
+
+async function handleDailyVisitors(_request, env, origin, url) {
+  rejectAnyQuery(url);
+  const result = await env.DB.prepare("SELECT day, count FROM daily_visitors ORDER BY day").all();
+  return jsonResponse({
+    days: (result.results || []).map(({ day, count }) => ({
+      day,
+      visitors: normalizeCount(count),
+    })),
   }, 200, origin);
 }
 

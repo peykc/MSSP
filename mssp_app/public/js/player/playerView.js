@@ -1151,8 +1151,9 @@ export function createPlayerView({
   function collapse({ restoreButtonFocus = true } = {}) {
     if (!playerState.getState().isExpanded) return;
     closePlaybackSpeedMenu();
+    const shouldAnimateSheet = canAnimateSheet();
     setFullPlayerMode(FULL_PLAYER_MODES.PLAYER);
-    if (sheetProgress !== null) animateSheet(sheetProgress, 0);
+    if (shouldAnimateSheet || sheetProgress !== null) animateSheet(sheetProgress ?? 1, 0);
     playerState.setExpanded(false);
     requestAnimationFrame(() => {
       const target = restoreFocusTo?.isConnected ? restoreFocusTo : dom.miniPlayerExpand;
@@ -1192,13 +1193,12 @@ export function createPlayerView({
   }
 
   function sheetHeight() {
-    if (canAnimateSheet()) return dom.miniPlayer.getBoundingClientRect().top;
+    if (canAnimateSheet()) return sheetStart?.top ?? dom.miniPlayer.getBoundingClientRect().top;
     return dom.fullPlayer.getBoundingClientRect().height || window.innerHeight;
   }
 
   function canAnimateSheet() {
-    return window.matchMedia("(max-width: 639px) and (orientation: portrait)").matches
-      && !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    return !window.matchMedia("(prefers-reduced-motion: reduce)").matches
       && fullPlayerMode === FULL_PLAYER_MODES.PLAYER
       && !dom.miniPlayer.hidden;
   }
@@ -1293,6 +1293,7 @@ export function createPlayerView({
     dom.playerSheetGap.hidden = true;
     dom.playerSheetGap.style.removeProperty("opacity");
     dom.playerBackdrop.style.removeProperty("opacity");
+    document.body.classList.remove("player-sheet-revealing");
     void dom.fullPlayer.offsetWidth;
     dom.fullPlayer.style.removeProperty("transition");
   }
@@ -1319,7 +1320,7 @@ export function createPlayerView({
     const height = gesture?.height || window.innerHeight;
     dragTranslate = clampValue(translate, 0, height);
     const progress = height > 0 ? 1 - (dragTranslate / height) : 0;
-    if (gesture?.mode === "expand" && canAnimateSheet()) {
+    if (dom.fullPlayer.classList.contains("is-mini-transition")) {
       setSheetProgress(progress);
       return;
     }
@@ -1343,7 +1344,7 @@ export function createPlayerView({
     dom.fullPlayer.inert = false;
     dom.fullPlayer.setAttribute("aria-hidden", "false");
     dom.fullPlayer.classList.add("is-dragging");
-    if (mode === "expand" && canAnimateSheet()) prepareSheetTransition();
+    if (canAnimateSheet()) prepareSheetTransition();
     dom.playerBackdrop.classList.add("is-dragging");
     document.body.classList.add("player-dragging");
     document.body.classList.toggle("player-sheet-revealing", mode === "collapse");
@@ -1383,9 +1384,7 @@ export function createPlayerView({
       lastY: event.clientY,
       lastTime: event.timeStamp || performance.now(),
       velocity: 0,
-      height: mode === "collapse"
-        ? dom.fullPlayer.getBoundingClientRect().height || window.innerHeight
-        : sheetHeight(),
+      height: sheetHeight(),
       pointerId: event.pointerId,
       target: event.currentTarget,
       active: false,
@@ -1483,6 +1482,16 @@ export function createPlayerView({
 
   function settleDrag(open, progress, mode) {
     if (mode === "collapse") {
+      if (dom.fullPlayer.classList.contains("is-mini-transition")) {
+        endDragVisuals();
+        if (open) {
+          animateSheet(progress, 1);
+          setExpandedUi(true);
+        } else {
+          collapse({ restoreButtonFocus: false });
+        }
+        return;
+      }
       settleSlide(open);
       return;
     }

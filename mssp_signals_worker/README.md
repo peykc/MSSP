@@ -13,11 +13,14 @@ Raw browser UUIDs are accepted at the API boundary, validated, immediately hashe
 - `GET /v1/views/counts?episode=<key>&episode=<key>`
 - `POST /v1/visitors/record`
 - `GET /v1/visitors/total`
+- `GET /v1/visitors/daily`
 - `POST /v1/presence/heartbeat`
 - `GET /v1/presence/online`
 - `GET /v1/presence/peaks`
 
 All public responses use JSON, `Cache-Control: no-store`, and strict origin checks for `https://peykc.github.io` plus HTTP localhost/loopback development origins. Repeated `episode` parameters are deduplicated; a request may contain at most 20 unique known keys.
+
+`GET /v1/visitors/daily` returns `{ days: [{ day, visitors }] }` in UTC date order. The `0004_daily_visitors.sql` migration backfills the counts from first-seen timestamps and increments them only for newly recorded client IDs. Apply the migration before deploying the endpoint.
 
 The heartbeat and online endpoints return the current `online` count plus the all-time record: `peak` (highest concurrent count ever observed) and `peakAt` (ISO 8601 UTC moment it was set, `null` until the first heartbeat). The records live in the presence Durable Object's SQLite storage, so they survive Worker deploys and restarts and are never reset automatically.
 

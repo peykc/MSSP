@@ -322,6 +322,20 @@ export function createCommunitySignals({
     };
   }
 
+  async function fetchDailyVisitors() {
+    const response = await fetchImpl(`${normalizedApiBase}/v1/visitors/daily`, {
+      method: "GET",
+      cache: "no-store",
+      credentials: "omit",
+    });
+    if (!response.ok) throw new Error("Daily visitors request failed");
+    const payload = await response.json();
+    if (!Array.isArray(payload?.days)) throw new Error("Daily visitors response was invalid");
+    return payload.days
+      .filter((entry) => entry && typeof entry.day === "string" && Number.isFinite(entry.visitors))
+      .map(({ day, visitors }) => ({ day, visitors: normalizeCount(visitors) }));
+  }
+
   async function refreshOnlineCount({ background = false, force = false } = {}) {
     if (!force && !shouldPoll()) return false;
     if (background && backgroundPollingSuspended && !force) return false;
@@ -531,6 +545,7 @@ export function createCommunitySignals({
     refreshOnlineCount,
     refreshVisitorTotal,
     fetchPresencePeaks,
+    fetchDailyVisitors,
   };
 }
 

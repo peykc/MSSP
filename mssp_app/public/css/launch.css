@@ -1431,7 +1431,6 @@ p {
   border: 0;
   background: transparent;
   color: #eb4b4b;
-  font-family: "IBM Plex Sans", sans-serif;
   font-size: clamp(0.72rem, 1vw, 0.84rem);
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -1445,12 +1444,14 @@ p {
 }
 
 .dawgs-online--visitors {
-  color: #e3d9c3;
+  color: var(--dawgs-visitor-color);
 }
 
 /* Desktop: keep dawgs-online inline with the meta row; peaks chart does not exist. */
 .launch-footer__presence {
+  --dawgs-visitor-color: #e3d9c3;
   display: contents;
+  font-family: var(--font-ui);
 }
 
 .dawgs-peaks {
@@ -1608,7 +1609,7 @@ p {
   .dawgs-peaks {
     display: grid !important;
     grid-template-rows: 0fr;
-    width: 100%;
+    width: min(100%, 20rem);
     margin-top: 0;
     opacity: 0;
     transform: translateY(-4px);
@@ -1644,7 +1645,6 @@ p {
   .dawgs-peaks__meta {
     margin: 0 0 4px;
     color: rgba(227, 217, 195, 0.62);
-    font-family: "IBM Plex Sans", sans-serif;
     font-size: 0.66rem;
     font-weight: 600;
     letter-spacing: 0.04em;
@@ -1652,33 +1652,96 @@ p {
     text-transform: uppercase;
   }
 
+  .dawgs-peaks__date {
+    font-weight: 400;
+  }
+
   .dawgs-peaks__chart {
     display: block;
     width: 100%;
-    height: 72px;
+    height: auto;
+    outline: none;
+    cursor: crosshair;
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .dawgs-peaks__chart:focus-visible {
+    outline: 1px solid rgba(227, 217, 195, 0.48);
+    outline-offset: 2px;
+  }
+
+  .dawgs-peaks__axis {
+    fill: none;
+    stroke: rgba(227, 217, 195, 0.25);
+    stroke-width: 1;
+  }
+
+  .dawgs-peaks__series {
+    color: #eb4b4b;
+  }
+
+  .dawgs-peaks__series[data-series="visitors"] {
+    color: var(--dawgs-visitor-color);
+  }
+
+  .dawgs-peaks__series--background {
+    opacity: 0.32;
+  }
+
+  .dawgs-peaks__series--background .dawgs-peaks__area {
+    display: none;
+  }
+
+  .dawgs-peaks__series--background .dawgs-peaks__line {
+    stroke-width: 1.2;
   }
 
   .dawgs-peaks__area {
-    fill: rgba(235, 75, 75, 0.16);
+    fill: currentColor;
+    opacity: 0.16;
   }
 
   .dawgs-peaks__line {
-    stroke: #eb4b4b;
+    stroke: currentColor;
     stroke-width: 1.8;
     stroke-linecap: round;
     stroke-linejoin: round;
   }
 
   .dawgs-peaks__dot {
-    fill: #eb4b4b;
+    fill: #ffbc9b;
+    filter: drop-shadow(0 0 3px #eb4b4b);
+  }
+
+  .dawgs-peaks__chart[data-metric="visitors"] .dawgs-peaks__dot {
+    fill: var(--dawgs-visitor-color);
+    filter: drop-shadow(0 0 3px var(--dawgs-visitor-color));
+  }
+
+  .dawgs-peaks__label,
+  .dawgs-peaks__value {
+    font-weight: 600;
+    letter-spacing: 0.02em;
   }
 
   .dawgs-peaks__label {
     fill: rgba(227, 217, 195, 0.55);
-    font-family: "IBM Plex Sans", sans-serif;
-    font-size: 7.5px;
-    font-weight: 600;
-    letter-spacing: 0.02em;
+    font-size: 9px;
+  }
+
+  .dawgs-peaks__value {
+    fill: #ffbc9b;
+    font-size: 10px;
+    paint-order: stroke;
+    stroke: #171514;
+    stroke-width: 2px;
+    stroke-linejoin: round;
+  }
+
+  .dawgs-peaks__chart[data-metric="visitors"] .dawgs-peaks__value {
+    fill: var(--dawgs-visitor-color);
   }
 
   @media (prefers-reduced-motion: reduce) {

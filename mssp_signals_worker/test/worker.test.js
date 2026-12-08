@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 
 import worker, { hashClientId } from "../src/index.js";
@@ -141,6 +142,35 @@ test("visitor records are idempotent and total is amusement-park lifetime unique
   const total = await callWorker(env, "/v1/visitors/total");
   assert.equal(total.status, 200);
   assert.deepEqual(await total.json(), { total: 2 });
+});
+
+test("daily visitors backfill first visits and count new clients across midnight", async (t) => {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  const migrations = await Promise.all(["0003_visitors.sql", "0004_daily_visitors.sql"].map((name) =>
+    readFile(new URL(`../migrations/${name}`, import.meta.url), "utf8")
+  ));
+  const earlier = Date.parse("2026-07-21T23:59:59Z") / 1000;
+  db.exec(migrations[0]);
+  const insert = db.prepare("INSERT OR IGNORE INTO visitor_edges (client_hash, created_at) VALUES (?, ?)");
+  insert.run("first", earlier);
+  insert.run("second", earlier + 1);
+
+  db.exec(migrations[1]);
+  insert.run("first", earlier + 1);
+  insert.run("third", earlier + 1);
+
+  const env = createEnv();
+  env.DB = { prepare: (sql) => ({ all: async () => ({ results: db.prepare(sql).all() }) }) };
+  const daily = await callWorker(env, "/v1/visitors/daily");
+  assert.equal(daily.status, 200);
+  assertPublicHeaders(daily, API_ORIGIN);
+  const expected = { days: [{ day: "2026-07-21", visitors: 1 }, { day: "2026-07-22", visitors: 2 }] };
+  assert.deepEqual(await daily.json(), expected);
+  assert.deepEqual(await (await callWorker(env, "/v1/visitors/total")).json(), { total: 3 });
+
+  db.exec(migrations[1]);
+  assert.deepEqual(await (await callWorker(env, "/v1/visitors/daily")).json(), expected);
 });
 
 test("view writes fail before mutation when the D1 catalog is not seeded", async () => {

@@ -2,12 +2,12 @@ import { createArchiveStatsView } from "./archiveStats.js";
 import { createCollectionsView } from "./collectionsView.js?v=splash-ready-a";
 import { getCommunityClientId } from "./community/communityIdentity.js";
 import { createCommunityPresence } from "./community/communityPresence.js?v=poll-cut-a";
-import { createCommunitySignals, formatCommunityCount } from "./community/communitySignals.js?v=peaks-secret-a";
+import { createCommunitySignals, formatCommunityCount } from "./community/communitySignals.js?v=peaks-overlay";
 import { createPitchCounter } from "./community/pitchCounter.js?v=pitch-d";
 import {
   createPresencePeaksChart,
   createSecretTapGesture,
-} from "./community/presencePeaksChart.js?v=peaks-secret-a";
+} from "./community/presencePeaksChart.js?v=peaks-day-tally";
 import { createViewProgress } from "./community/viewProgress.js";
 import { dom } from "./dom.js?v=mini-player-grow";
 import { createEpisodeDetails } from "./episodeDetails.js?v=poll-cut-a";
@@ -28,7 +28,7 @@ import { createMediaSessionController } from "./player/mediaSessionController.js
 import { createPatreonRssModal } from "./patreonRssModal.js?v=splash-ready-a";
 import { createPlaybackProgressStore } from "./player/playbackProgressStore.js";
 import { createPlayerState, PLAYBACK_STATUSES } from "./player/playerState.js";
-import { createPlayerView } from "./player/playerView.js?v=mini-player-cover-return";
+import { createPlayerView } from "./player/playerView.js?v=mini-player-reverse-morph";
 import { getSourceStatus, SOURCE_STATUSES } from "./player/sourceStatus.js";
 import { createA2hsModal, initAddToHomeScreen } from "./a2hsModal.js?v=splash-ready-a";
 import { registerServiceWorker, initLaunchPullToRefresh, initPwaUpdates } from "./pwa.js?v=splash-failsafe-a";
@@ -191,20 +191,16 @@ async function init() {
     siteVisitorTotal = total;
     renderDawgsMetric();
   });
-  dom.dawgsOnline.addEventListener("click", () => {
-    if (showLifetimeVisitors) {
-      showLifetimeVisitors = false;
-      renderDawgsMetric();
-      return;
-    }
-    if (!Number.isFinite(siteVisitorTotal) || siteVisitorTotal <= 0) return;
-    showLifetimeVisitors = true;
-    renderDawgsMetric();
-  });
-
   const dawgsPeaksChart = createPresencePeaksChart({
     root: dom.dawgsPeaks,
     fetchPeaks: () => communitySignals.fetchPresencePeaks(),
+    fetchVisitors: () => withTimeout(communitySignals.fetchDailyVisitors(), 3500, "daily visitors"),
+  });
+  dom.dawgsOnline.addEventListener("click", () => {
+    if (!showLifetimeVisitors && (!Number.isFinite(siteVisitorTotal) || siteVisitorTotal <= 0)) return;
+    showLifetimeVisitors = !showLifetimeVisitors;
+    renderDawgsMetric();
+    dawgsPeaksChart.setShowVisitors(showLifetimeVisitors);
   });
   const registerHeartSecretTap = createSecretTapGesture({ tapsRequired: 5, gapMs: 650 });
   const dawgsPeaksLayoutQuery = window.matchMedia("(max-width: 760px)");
