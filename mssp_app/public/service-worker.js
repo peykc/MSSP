@@ -1,4 +1,4 @@
-const RELEASE_ID = "v439";
+const RELEASE_ID = "v445";
 const CACHE_PREFIX = "mssp-";
 const SHELL_CACHE_PREFIX = `${CACHE_PREFIX}shell-`;
 const DATA_CACHE_PREFIX = `${CACHE_PREFIX}data-`;
@@ -15,7 +15,7 @@ const SHELL_PATHS = [
   "./css/base.css?v=list-unify-a",
   "./css/layout.css?v=a2hs-b",
   "./css/launch.css?v=bone-titles-a",
-  "./css/archive.css?v=tip-nav-c",
+  "./css/archive.css?v=mini-player-lift",
   "./css/sealed-stone.css",
   "./css/library.css?v=archive-iowan-a",
   "./css/episode-list.css?v=views-pending-a",
@@ -24,14 +24,14 @@ const SHELL_PATHS = [
   "./css/tooltip.css",
   "./css/responsive.css?v=fav-empty-a",
   "./css/utilities.css",
-  "./css/player.css?v=ambient-stamp-c",
+  "./css/player.css?v=floating-mini-player-e",
   "./css/pwa-update.css?v=a2hs-b",
   "./css/patreon-rss.css?v=a2hs-f",
   "./css/transcript.css?v=share-moment-i",
   "./css/global-search.css?v=share-moment-i",
   "./css/share-moment.css?v=share-moment-i",
   "./js/apiClient.js?v=static-first-data",
-  "./js/main.js?v=lock-play-b",
+  "./js/main.js?v=mini-player-forward",
   "./js/a2hsModal.js?v=splash-ready-a",
   "./js/community/communityIdentity.js",
   "./js/community/communityPresence.js?v=poll-cut-a",
@@ -44,7 +44,7 @@ const SHELL_PATHS = [
   "./js/calendarModal.js?v=heatmap-full-labels-a",
   "./js/collectionGlyphs.js",
   "./js/collectionsView.js?v=splash-ready-a",
-  "./js/dom.js?v=peaks-secret-a",
+  "./js/dom.js?v=mini-player-forward",
   "./js/episodeDetails.js?v=poll-cut-a",
   "./js/episodeRow.js?v=share-short-a",
   "./js/episodeList.js?v=share-short-a",
@@ -61,7 +61,7 @@ const SHELL_PATHS = [
   "./js/player/coverAmbient.js?v=ambient-stamp-c",
   "./js/player/mediaSessionController.js?v=lock-play-b",
   "./js/player/playerState.js",
-  "./js/player/playerView.js?v=share-short-a",
+  "./js/player/playerView.js?v=mini-player-forward",
   "./js/player/sourceStatus.js",
   "./js/player/transcriptView.js?v=share-short-a",
   "./js/player/transcriptSearch.js?v=search-ops-a",
@@ -72,7 +72,7 @@ const SHELL_PATHS = [
   "./js/sources/patreonRssSources.js?v=dirty-r2-a",
   "./js/sources/patreonR2Sources.js?v=dirty-r2-a",
   "./js/state.js",
-  "./js/tooltip.js?v=search-no-tip-a",
+  "./js/tooltip.js?v=mini-player-no-tip",
   "./js/utils.js",
   "./assets/covers/anthology-hover.webp",
   "./assets/covers/anthology.webp",

@@ -42,7 +42,7 @@
     <link rel="stylesheet" href="./css/base.css?v=paytch-coral-a">
     <link rel="stylesheet" href="./css/layout.css?v=a2hs-b">
     <link rel="stylesheet" href="./css/launch.css?v=bone-titles-a">
-    <link rel="stylesheet" href="./css/archive.css?v=tip-nav-c">
+    <link rel="stylesheet" href="./css/archive.css?v=mini-player-lift">
     <link rel="stylesheet" href="./css/sealed-stone.css">
     <link rel="stylesheet" href="./css/library.css?v=archive-iowan-a">
     <link rel="stylesheet" href="./css/episode-list.css?v=views-pending-a">
@@ -51,7 +51,7 @@
     <link rel="stylesheet" href="./css/tooltip.css">
     <link rel="stylesheet" href="./css/responsive.css?v=fav-empty-a">
     <link rel="stylesheet" href="./css/utilities.css">
-    <link rel="stylesheet" href="./css/player.css?v=ambient-stamp-c">
+    <link rel="stylesheet" href="./css/player.css?v=floating-mini-player-e">
     <link rel="stylesheet" href="./css/pwa-update.css?v=a2hs-b">
     <link rel="stylesheet" href="./css/patreon-rss.css?v=a2hs-f">
     <link rel="stylesheet" href="./css/transcript.css?v=share-moment-i">
@@ -809,7 +809,7 @@
         </div>
       </div>
     </section>
-    <section class="mini-player" id="miniPlayer" aria-label="Current episode" hidden>
+    <section class="mini-player" id="miniPlayer" aria-label="Current episode" tabindex="-1" hidden>
       <output class="player-timeline__tooltip mini-player__timeline-tooltip" id="miniPlayerTimelineTooltip" hidden>0:00</output>
       <button class="mini-player__expand" id="miniPlayerExpand" type="button" aria-label="Expand full player">
         <img id="miniPlayerCover" alt="">
@@ -822,11 +822,6 @@
         </span>
       </button>
       <div class="mini-player__controls" aria-label="Playback controls">
-        <button id="miniPlayerSeekBack" type="button" aria-label="Rewind 15 seconds">
-          <svg aria-hidden="true" viewBox="84.21 19.76 99.61 109.08">
-            <path d="M84.205 79.035c0 27.246 22.608 49.804 49.805 49.804 27.246 0 49.805-22.558 49.805-49.804 0-24.024-17.53-44.385-40.381-48.877v-6.934c0-3.467-2.393-4.395-5.03-2.49l-15.576 10.888c-2.246 1.563-2.295 3.907 0 5.518l15.528 10.938c2.685 1.953 5.078 1.025 5.078-2.49v-6.934c18.457 4.199 32.031 20.605 32.031 40.38 0 23.047-18.408 41.504-41.455 41.504-23.047 0-41.553-18.457-41.504-41.503.049-13.868 6.787-26.124 17.188-33.545 2.002-1.514 2.636-3.809 1.416-5.86-1.221-2.002-3.907-2.539-6.055-.879-12.549 9.131-20.85 23.877-20.85 40.284Zm35.547 20.02c1.904 0 3.125-1.32 3.125-3.37v-30.81c0-2.49-1.27-3.81-3.467-3.81-1.367 0-2.343.44-4.052 1.612l-6.739 4.541c-1.123.83-1.66 1.71-1.66 2.832 0 1.611 1.27 2.979 2.881 2.979.928 0 1.416-.196 2.344-.928l4.59-3.37v26.954c0 2.002 1.172 3.37 2.978 3.37Zm24.805.585c8.105 0 13.476-5.225 13.476-13.086 0-7.178-4.834-12.305-11.816-12.305-2.88 0-6.006 1.319-7.47 3.516l.83-10.547h14.648c1.416 0 2.637-1.172 2.637-2.832s-1.221-2.734-2.637-2.734H138.6c-2.54 0-3.955 1.465-4.2 4.052l-1.025 14.063c-.244 2.441 1.026 3.613 3.174 3.613 1.611 0 2.295-.293 3.71-1.367 1.856-1.709 3.37-2.393 5.274-2.393 3.809 0 6.348 2.784 6.348 7.032 0 4.297-2.978 7.422-7.031 7.422-2.881 0-5.371-1.66-6.64-4.2-.733-1.27-1.612-1.953-2.833-1.953-1.611 0-2.734 1.172-2.734 2.832 0 .684.146 1.319.39 1.953 1.319 3.516 5.616 6.934 11.524 6.934Z"></path>
-          </svg>
-        </button>
         <button class="mini-player__play" id="miniPlayerPlay" type="button" aria-label="Playback unavailable" disabled>
           <svg aria-hidden="true" viewBox="0 0 24 24">
             <path d="m7 4 12 8-12 8V4Z"></path>
@@ -841,6 +836,6 @@
     </section>
     <div id="global-tooltip" class="global-tooltip"></div>
     <script src="./js/apiClient.js?v=static-first-data"></script>
-    <script type="module" src="./js/main.js?v=lock-play-b"></script>
+    <script type="module" src="./js/main.js?v=mini-player-forward"></script>
   </body>
 </html>

@@ -1134,14 +1134,17 @@ export function createPlayerView({
     transcriptView.primeTranscript(episodeKey, model);
   }
 
-  function collapse() {
+  function collapse({ restoreButtonFocus = true } = {}) {
     if (!playerState.getState().isExpanded) return;
     closePlaybackSpeedMenu();
     setFullPlayerMode(FULL_PLAYER_MODES.PLAYER);
     playerState.setExpanded(false);
     requestAnimationFrame(() => {
       const target = restoreFocusTo?.isConnected ? restoreFocusTo : dom.miniPlayerExpand;
-      target.focus();
+      const focusTarget = !restoreButtonFocus && target === dom.miniPlayerExpand
+        ? dom.miniPlayer
+        : target;
+      focusTarget.focus({ preventScroll: true });
       restoreFocusTo = null;
     });
   }
@@ -1314,7 +1317,7 @@ export function createPlayerView({
         setExpandedUi(true);
       }
     } else if (playerState.getState().isExpanded) {
-      collapse();
+      collapse({ restoreButtonFocus: false });
     } else {
       setExpandedUi(false);
     }
@@ -1475,9 +1478,13 @@ export function createPlayerView({
     }
   }
 
+  function onCollapseClick(event) {
+    collapse({ restoreButtonFocus: event.detail === 0 });
+  }
+
   dom.miniPlayerExpand.addEventListener("click", (event) => expand(event.currentTarget));
-  dom.fullPlayerCollapse.addEventListener("click", collapse);
-  dom.playerBackdrop.addEventListener("click", collapse);
+  dom.fullPlayerCollapse.addEventListener("click", onCollapseClick);
+  dom.playerBackdrop.addEventListener("click", onCollapseClick);
   dom.miniPlayer.addEventListener("pointerdown", (event) => onDragPointerDown("expand", event));
   dom.fullPlayer.addEventListener("pointerdown", (event) => onDragPointerDown("collapse", event));
   dom.miniPlayer.addEventListener("click", maybeSwallowClick, true);
@@ -1505,7 +1512,6 @@ export function createPlayerView({
   });
   dom.playerSeekBack.addEventListener("click", () => seekBy(-SEEK_BACK_SECONDS, "full"));
   dom.playerSeekForward.addEventListener("click", () => seekBy(SEEK_FORWARD_SECONDS, "full"));
-  dom.miniPlayerSeekBack.addEventListener("click", () => seekBy(-SEEK_BACK_SECONDS, "mini"));
   dom.miniPlayerSeekForward.addEventListener("click", () => seekBy(SEEK_FORWARD_SECONDS, "mini"));
   dom.playerSpeedToggle.addEventListener("click", (event) => {
     event.stopPropagation();

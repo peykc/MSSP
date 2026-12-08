@@ -140,7 +140,6 @@ export const dom = {
   miniPlayerCover: getRequiredElement("miniPlayerCover"),
   miniPlayerTitle: getRequiredElement("miniPlayerTitle"),
   miniPlayerStatus: getRequiredElement("miniPlayerStatus"),
-  miniPlayerSeekBack: getRequiredElement("miniPlayerSeekBack"),
   miniPlayerPlay: getRequiredElement("miniPlayerPlay"),
   miniPlayerSeekForward: getRequiredElement("miniPlayerSeekForward"),
 };

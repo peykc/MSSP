@@ -1,67 +1,76 @@
 :root {
-  --mini-player-height: 82px;
-  --mini-player-bottom-fill: max(12px, env(safe-area-inset-bottom));
+  --mini-player-height: 68px;
+  --mini-player-bottom-fill: max(24px, calc(env(safe-area-inset-bottom) + 18px));
 }
 
 body.has-player .app {
-  padding-bottom: calc(clamp(18px, 3vw, 40px) + (var(--mini-player-height) / var(--page-scale)));
+  padding-bottom: calc(clamp(18px, 3vw, 40px) + (var(--mini-player-height) + var(--mini-player-bottom-fill)) / var(--page-scale));
 }
 
 .mini-player {
   --mini-player-progress: 0%;
+  --mini-player-gutter: clamp(10px, 2.5vw, 20px);
+  --mini-player-track-inset: 18px;
   position: fixed;
-  right: 0;
-  bottom: 0;
-  left: 0;
+  right: max(var(--mini-player-gutter), env(safe-area-inset-right));
+  bottom: var(--mini-player-bottom-fill);
+  left: max(var(--mini-player-gutter), env(safe-area-inset-left));
   z-index: 100;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  height: calc(var(--mini-player-height) + var(--mini-player-bottom-fill));
-  overflow: visible;
-  background: rgba(38, 36, 35, 0.96);
-  border: 0;
-  border-radius: 0;
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.44);
-  backdrop-filter: blur(24px);
+  align-items: stretch;
+  max-width: 640px;
+  height: var(--mini-player-height);
+  margin-inline: auto;
+  background: #2a2624;
+  border: 1px solid rgba(248, 242, 236, 0.14);
+  border-radius: 20px;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.42), inset 0 1px rgba(255, 255, 255, 0.05);
 }
 
 .mini-player::before,
 .mini-player::after {
   position: absolute;
-  top: 0;
-  left: 0;
+  right: var(--mini-player-track-inset);
+  bottom: 5px;
+  left: var(--mini-player-track-inset);
   z-index: 1;
   height: 2px;
+  border-radius: 999px;
   pointer-events: none;
   content: "";
 }
 
 .mini-player::before {
-  width: 100%;
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(248, 242, 236, 0.15);
 }
 
 .mini-player::after {
-  width: var(--mini-player-progress);
   background: rgba(248, 242, 236, 0.88);
-  transition: width 180ms linear;
+  clip-path: inset(0 calc(100% - var(--mini-player-progress)) 0 0 round 999px);
+}
+
+.mini-player:focus {
+  outline: none;
 }
 
 .mini-player__expand {
+  --mini-player-cover-size: clamp(42px, 12vw, 48px);
   display: grid;
-  grid-template-columns: 58px minmax(0, 1fr);
+  grid-template-columns: var(--mini-player-cover-size) minmax(0, 1fr);
   width: 100%;
-  height: var(--mini-player-height);
+  min-width: 0;
   align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
+  gap: clamp(8px, 2.5vw, 12px);
+  padding: 6px 4px 10px 9px;
   color: var(--text);
   cursor: pointer;
   text-align: left;
   background: transparent;
   border: 0;
+  border-radius: 18px;
   touch-action: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body.player-dragging {
@@ -71,15 +80,15 @@ body.player-dragging {
 }
 
 .mini-player__expand:focus-visible {
-  background: transparent;
-  outline: none;
+  outline: 1px solid rgba(248, 242, 236, 0.55);
+  outline-offset: -3px;
 }
 
 .mini-player__expand img {
-  width: 58px;
-  height: 58px;
+  width: var(--mini-player-cover-size);
+  height: var(--mini-player-cover-size);
   object-fit: cover;
-  border-radius: 6px;
+  border-radius: 12px;
 }
 
 .mini-player__copy {
@@ -126,43 +135,38 @@ body.player-dragging {
 
 .mini-player__controls {
   display: flex;
-  height: var(--mini-player-height);
   align-items: center;
-  gap: 8px;
-  padding: 10px 14px 10px 0;
+  gap: clamp(0px, calc((100vw - 360px) / 12), 5px);
+  padding: 6px 6px 10px 0;
 }
 
 .mini-player__controls button {
   display: grid;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   place-items: center;
   padding: 0;
-  color: var(--text);
+  color: rgba(248, 242, 236, 0.86);
   cursor: pointer;
   background: transparent;
   border: 0;
-  border-radius: 50%;
   font-size: 1.08rem;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 
 .mini-player__controls button:focus-visible {
-  background: transparent;
   outline: 1px solid rgba(255, 255, 255, 0.42);
   outline-offset: 2px;
 }
 
 .mini-player__controls .mini-player__play:disabled {
-  color: rgba(255, 255, 255, 0.28);
+  color: rgba(248, 242, 236, 0.3);
   cursor: not-allowed;
-  background: transparent;
 }
 
 .mini-player__controls .mini-player__play {
-  width: 56px;
-  height: 56px;
+  color: var(--text);
 }
 
 .mini-player__controls svg {
@@ -187,13 +191,11 @@ body.player-dragging {
 }
 
 .mini-player__controls .mini-player__play svg {
-  width: 30px;
-  height: 30px;
+  width: 24px;
+  height: 24px;
 }
 
 .mini-player__controls .mini-player__play.is-locked svg {
-  width: 31px;
-  height: 31px;
   stroke: none;
 }
 
@@ -1024,7 +1026,7 @@ body.player-dragging .full-player__collapse {
 .mini-player .mini-player__timeline-tooltip {
   top: 0;
   bottom: auto;
-  left: var(--scrub-position, 0%);
+  left: clamp(var(--mini-player-track-inset), var(--scrub-position, 0%), 100% - var(--mini-player-track-inset));
   z-index: 3;
   transform: translate(-50%, calc(-100% - 6px));
 }
@@ -1179,11 +1181,6 @@ body.player-expanded {
 @media (min-width: 900px),
   ((min-width: 640px) and (orientation: landscape)),
   ((min-width: 768px) and (min-height: 640px)) {
-  .mini-player {
-    width: auto;
-    transform: none;
-  }
-
   .full-player {
     grid-template-columns: minmax(240px, min(36vw, 430px)) minmax(320px, min(38vw, 560px));
     grid-template-rows: auto minmax(0, 1fr) auto auto auto minmax(0, 1fr);
@@ -1304,36 +1301,6 @@ body.player-expanded {
 }
 
 @media (max-aspect-ratio: 7 / 6) {
-  :root {
-    --mini-player-height: 76px;
-  }
-
-  .mini-player__expand {
-    grid-template-columns: 52px minmax(0, 1fr);
-    gap: 10px;
-    padding: 8px 10px;
-  }
-
-  .mini-player__expand img {
-    width: 52px;
-    height: 52px;
-  }
-
-  .mini-player__controls {
-    gap: 2px;
-    padding: 8px 8px 8px 0;
-  }
-
-  .mini-player__controls button {
-    width: 36px;
-    height: 36px;
-  }
-
-  .mini-player__controls .mini-player__play {
-    width: 42px;
-    height: 42px;
-  }
-
   .full-player {
     width: 100%;
     border-right: 0;

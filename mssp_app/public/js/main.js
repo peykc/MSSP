@@ -9,7 +9,7 @@ import {
   createSecretTapGesture,
 } from "./community/presencePeaksChart.js?v=peaks-secret-a";
 import { createViewProgress } from "./community/viewProgress.js";
-import { dom } from "./dom.js?v=peaks-secret-a";
+import { dom } from "./dom.js?v=mini-player-forward";
 import { createEpisodeDetails } from "./episodeDetails.js?v=poll-cut-a";
 import { createEpisodeList } from "./episodeList.js?v=share-short-a";
 import {
@@ -28,7 +28,7 @@ import { createMediaSessionController } from "./player/mediaSessionController.js
 import { createPatreonRssModal } from "./patreonRssModal.js?v=splash-ready-a";
 import { createPlaybackProgressStore } from "./player/playbackProgressStore.js";
 import { createPlayerState, PLAYBACK_STATUSES } from "./player/playerState.js";
-import { createPlayerView } from "./player/playerView.js?v=share-short-a";
+import { createPlayerView } from "./player/playerView.js?v=mini-player-forward";
 import { getSourceStatus, SOURCE_STATUSES } from "./player/sourceStatus.js";
 import { createA2hsModal, initAddToHomeScreen } from "./a2hsModal.js?v=splash-ready-a";
 import { registerServiceWorker, initLaunchPullToRefresh, initPwaUpdates } from "./pwa.js?v=splash-failsafe-a";
@@ -36,7 +36,7 @@ import { initSearch } from "./search.js";
 import { getPublicSourceForEpisode, loadPublicSources } from "./sources/publicSources.js";
 import { createPatreonRssSources } from "./sources/patreonRssSources.js?v=dirty-r2-a";
 import { createAppState } from "./state.js";
-import { initGlobalTooltip } from "./tooltip.js?v=search-no-tip-a";
+import { initGlobalTooltip } from "./tooltip.js?v=mini-player-no-tip";
 import { cancelSplashFailsafe, dismissLaunchSplash } from "./launchSplash.js";
 
 function readSharedEpisodeShortCode() {

@@ -13,7 +13,7 @@
 }
 
 body.has-player .stats-view {
-  padding-bottom: calc(clamp(18px, 3vw, 40px) + var(--mini-player-height));
+  padding-bottom: calc(clamp(18px, 3vw, 40px) + var(--mini-player-height) + var(--mini-player-bottom-fill));
 }
 
 .stats-view.is-entering,
