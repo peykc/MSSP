@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { createAudioController } from "../public/js/player/audioController.js";
+import { createMediaSessionController } from "../public/js/player/mediaSessionController.js";
 import { createPlaybackProgressStore } from "../public/js/player/playbackProgressStore.js";
 import { PLAYBACK_STATUSES } from "../public/js/player/playerState.js";
 
@@ -261,6 +262,63 @@ test("seeds timeline from saved position before seek completes", async () => {
   harness.audios[0].completeSeek();
   assert.equal(harness.audios[0].currentTime, 42);
   assert.equal(harness.playerState.state.currentTime, 42);
+});
+
+test("lock-screen Play requests native playback before the paused stream buffers", async (t) => {
+  const { audios: [audio, standby], controller, playerState } = createHarness();
+  const actions = new Map();
+  navigator.mediaSession = {
+    playbackState: "none",
+    setActionHandler: (action, handler) => actions.set(action, handler),
+    setPositionState() {},
+  };
+  document.baseURI = "https://mssp.test/";
+  globalThis.MediaMetadata = class {};
+  t.after(() => delete globalThis.MediaMetadata);
+  const unsubscribe = createMediaSessionController({ playerState, audioController: controller });
+  t.after(unsubscribe);
+
+  await controller.loadSelected({ playbackIntent: true });
+  audio.advance(42);
+  document.visibilityState = "hidden";
+  document.dispatchEvent(new Event("visibilitychange"));
+  audio.pause();
+  audio.readyState = 2;
+  assert.equal(navigator.mediaSession.playbackState, "paused");
+
+  const play = audio.play.bind(audio);
+  let playRequested = false;
+  audio.play = () => {
+    playRequested = true;
+    return new Promise((resolve) => {
+      audio.addEventListener("canplay", () => resolve(play()), { once: true });
+    });
+  };
+  const resume = actions.get("play")();
+  assert.equal(playRequested, true);
+  assert.equal(navigator.mediaSession.playbackState, "paused");
+
+  audio.readyState = 3;
+  audio.dispatchEvent(new Event("canplay"));
+  assert.equal(await resume, true);
+  assert.equal(audio.currentTime, 42);
+  assert.equal(standby.playCount, 0);
+  assert.equal(navigator.mediaSession.playbackState, "playing");
+});
+
+test("a denied play request leaves the player paused even with little buffered data", async (t) => {
+  const { audios: [audio], controller, playerState } = createHarness({ standby: false });
+  t.mock.method(console, "warn", () => {});
+  await controller.loadSelected();
+  audio.readyState = 2;
+  const play = t.mock.method(audio, "play", async () => {
+    throw new DOMException("Playback requires a user gesture.", "NotAllowedError");
+  });
+
+  assert.equal(await controller.play(), false);
+  assert.equal(play.mock.callCount(), 1);
+  assert.equal(playerState.state.playbackStatus, PLAYBACK_STATUSES.PAUSED);
+  assert.equal(playerState.state.playbackRequested, false);
 });
 
 test("creates both decks before first play and keeps standby events isolated", async () => {

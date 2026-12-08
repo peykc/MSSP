@@ -50,6 +50,7 @@ const DRAG_ACTIVATE_PX = 8;
 const DRAG_VELOCITY_THRESHOLD = 0.45;
 const DRAG_COMPLETE_FRACTION = 0.28;
 const CLICK_SUPPRESS_MS = 350;
+const SHEET_TRANSITION_MS = 420;
 const QUEUE_WINDOW_LIMIT = 10;
 const FULL_PLAYER_MODES = Object.freeze({
   PLAYER: "player",
@@ -80,6 +81,14 @@ export function createPlayerView({
   let isDragging = false;
   let gesture = null;
   let dragTranslate = 0;
+  let sheetAnimation = null;
+  let sheetProgress = null;
+  let sheetStart = null;
+  let sheetArtStart = null;
+  let sheetArtEnd = null;
+  let slideSettleTimer = null;
+  const miniCoverHome = dom.miniPlayerCover.parentNode;
+  const miniControls = dom.miniPlayer.querySelector(".mini-player__controls");
   let suppressClickUntil = 0;
   let scrubPointerId = null;
   let seekBurstTotal = 0;
@@ -318,6 +327,9 @@ export function createPlayerView({
     document.body.classList.toggle("has-player", hasEpisode);
 
     if (!hasEpisode) {
+      document.body.classList.remove("player-sheet-revealing");
+      if (sheetAnimation !== null) window.cancelAnimationFrame(sheetAnimation);
+      if (dom.fullPlayer.classList.contains("is-mini-transition")) finishSheetTransition();
       communitySignals?.setTrackedEpisodeKeys("player", []);
       communitySignals?.setTrackedEpisodeKeys("queue", []);
       void transcriptView.setSelectedEpisode(null);
@@ -384,6 +396,7 @@ export function createPlayerView({
     renderPlaybackControl(dom.playerPlay, source, state.playbackRequested);
     renderQueueMode(state);
     setExpandedUi(state.isExpanded);
+    updateSheetArtTarget();
     renderTranscriptMode(state);
     requestAnimationFrame(updateFullPlayerTitleMarquee);
     if (state.isExpanded && !wasExpanded) {
@@ -725,6 +738,7 @@ export function createPlayerView({
   function expand(trigger = document.activeElement) {
     if (!playerState.getState().selectedEpisode) return;
     restoreFocusTo = trigger;
+    animateSheet(0, 1);
     playerState.setExpanded(true);
   }
 
@@ -1138,6 +1152,7 @@ export function createPlayerView({
     if (!playerState.getState().isExpanded) return;
     closePlaybackSpeedMenu();
     setFullPlayerMode(FULL_PLAYER_MODES.PLAYER);
+    if (sheetProgress !== null) animateSheet(sheetProgress, 0);
     playerState.setExpanded(false);
     requestAnimationFrame(() => {
       const target = restoreFocusTo?.isConnected ? restoreFocusTo : dom.miniPlayerExpand;
@@ -1158,7 +1173,9 @@ export function createPlayerView({
     dom.fullPlayer.inert = !isExpanded;
     document.body.classList.toggle("player-expanded", isExpanded);
     dom.app.inert = isExpanded || document.body.classList.contains("calendar-open");
-    dom.miniPlayer.inert = isExpanded;
+    dom.miniPlayer.inert = isExpanded && !dom.miniPlayer.contains(dom.fullPlayer);
+    dom.miniPlayerExpand.inert = isExpanded;
+    miniControls.inert = isExpanded;
     transcriptView.setModeActive(
       isExpanded && fullPlayerMode === FULL_PLAYER_MODES.TRANSCRIPT
     );
@@ -1175,35 +1192,172 @@ export function createPlayerView({
   }
 
   function sheetHeight() {
+    if (canAnimateSheet()) return dom.miniPlayer.getBoundingClientRect().top;
     return dom.fullPlayer.getBoundingClientRect().height || window.innerHeight;
+  }
+
+  function canAnimateSheet() {
+    return window.matchMedia("(max-width: 639px) and (orientation: portrait)").matches
+      && !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      && fullPlayerMode === FULL_PLAYER_MODES.PLAYER
+      && !dom.miniPlayer.hidden;
+  }
+
+  function setSheetProgress(progress) {
+    const amount = clampValue(progress, 0, 1);
+    if (!sheetStart || !sheetArtStart || !sheetArtEnd) return;
+    const remaining = 1 - amount;
+    const top = sheetStart.top * remaining;
+    const right = (window.innerWidth - sheetStart.right) * remaining;
+    const bottom = (window.innerHeight - sheetStart.bottom) * remaining;
+    const left = sheetStart.left * remaining;
+    const topRadius = 20 - 4 * amount;
+    const bottomRadius = 20 * remaining;
+    const mini = dom.miniPlayer.style;
+    mini.inset = `${top}px ${right}px ${bottom}px ${left}px`;
+    mini.width = "auto";
+    mini.height = "auto";
+    mini.borderRadius = `${topRadius}px ${topRadius}px ${bottomRadius}px ${bottomRadius}px`;
+    mini.borderWidth = `${remaining}px`;
+    mini.borderColor = `rgba(248, 242, 236, ${0.14 * remaining})`;
+    mini.setProperty("--mini-content-opacity", String(clampValue(1 - amount * 10, 0, 1)));
+    const contentOpacity = clampValue((amount - 0.88) / 0.12, 0, 1);
+    const grabberOpacity = clampValue((amount - 0.04) / 0.18, 0, 1);
+    dom.fullPlayer.style.setProperty("--sheet-ambient-opacity", String(amount));
+    dom.fullPlayer.style.setProperty("--sheet-content-opacity", String(contentOpacity));
+    dom.fullPlayer.style.setProperty("--sheet-grabber-opacity", String(grabberOpacity));
+    dom.playerSheetGap.style.opacity = String(Math.min(1, amount * 3));
+    dom.playerBackdrop.style.opacity = String(amount);
+    const artScaleProgress = clampValue((amount - 0.12) / 0.88, 0, 1);
+    const art = dom.miniPlayerCover.style;
+    art.left = `${sheetArtStart.left + (sheetArtEnd.left - sheetArtStart.left) * artScaleProgress - left}px`;
+    art.top = `${sheetArtStart.top + (sheetArtEnd.top - sheetArtStart.top) * amount - top}px`;
+    art.width = `${sheetArtStart.width + (sheetArtEnd.width - sheetArtStart.width) * artScaleProgress}px`;
+    art.height = `${sheetArtStart.height + (sheetArtEnd.height - sheetArtStart.height) * artScaleProgress}px`;
+    art.borderRadius = `${12 - 4 * artScaleProgress}px`;
+    sheetProgress = amount;
+  }
+
+  function prepareSheetTransition() {
+    if (dom.fullPlayer.classList.contains("is-mini-transition")) return;
+    sheetStart = dom.miniPlayer.getBoundingClientRect();
+    sheetArtStart = dom.miniPlayerCover.getBoundingClientRect();
+    dom.miniPlayer.classList.add("is-sheet-transition");
+    dom.miniPlayer.appendChild(dom.fullPlayer);
+    dom.fullPlayer.classList.add("is-mini-transition");
+    sheetArtEnd = measureExpandedCover();
+    dom.miniPlayer.appendChild(dom.miniPlayerCover);
+    dom.miniPlayer.inert = false;
+    dom.playerSheetGap.hidden = false;
+  }
+
+  function measureExpandedCover() {
+    const mini = dom.miniPlayer;
+    const previousStyle = mini.getAttribute("style");
+    mini.style.inset = "0";
+    mini.style.width = "auto";
+    mini.style.height = "auto";
+    mini.style.borderWidth = "0";
+    const rect = dom.fullPlayerCover.getBoundingClientRect();
+    if (previousStyle === null) mini.removeAttribute("style");
+    else mini.setAttribute("style", previousStyle);
+    return rect;
+  }
+
+  function updateSheetArtTarget() {
+    if (sheetProgress === null || !dom.fullPlayer.classList.contains("is-mini-transition")) return;
+    sheetArtEnd = measureExpandedCover();
+    setSheetProgress(sheetProgress);
+  }
+
+  function finishSheetTransition() {
+    sheetAnimation = null;
+    sheetProgress = null;
+    sheetStart = null;
+    sheetArtStart = null;
+    sheetArtEnd = null;
+    const isExpanded = playerState.getState().isExpanded;
+    dom.fullPlayer.style.transition = "none";
+    dom.fullPlayer.classList.remove("is-mini-transition");
+    dom.fullPlayer.style.removeProperty("--sheet-ambient-opacity");
+    dom.fullPlayer.style.removeProperty("--sheet-content-opacity");
+    dom.fullPlayer.style.removeProperty("--sheet-grabber-opacity");
+    dom.miniPlayer.classList.remove("is-sheet-transition");
+    for (const property of ["inset", "width", "height", "border-radius", "border-width", "border-color", "--mini-content-opacity"]) {
+      dom.miniPlayer.style.removeProperty(property);
+    }
+    miniCoverHome.insertBefore(dom.miniPlayerCover, miniCoverHome.querySelector(".mini-player__copy"));
+    dom.miniPlayerCover.removeAttribute("style");
+    dom.miniPlayer.parentNode.insertBefore(dom.fullPlayer, dom.miniPlayer);
+    dom.miniPlayer.inert = isExpanded;
+    dom.playerSheetGap.hidden = true;
+    dom.playerSheetGap.style.removeProperty("opacity");
+    dom.playerBackdrop.style.removeProperty("opacity");
+    void dom.fullPlayer.offsetWidth;
+    dom.fullPlayer.style.removeProperty("transition");
+  }
+
+  function animateSheet(from, to) {
+    if (!canAnimateSheet()) return;
+    const start = sheetProgress ?? from;
+    if (sheetAnimation !== null) window.cancelAnimationFrame(sheetAnimation);
+    prepareSheetTransition();
+    setSheetProgress(start);
+    const duration = Math.max(1, SHEET_TRANSITION_MS * Math.abs(to - start));
+    const startedAt = performance.now();
+    function step(now) {
+      const fraction = clampValue((now - startedAt) / duration, 0, 1);
+      const eased = 1 - (1 - fraction) ** 3;
+      setSheetProgress(start + (to - start) * eased);
+      if (fraction < 1) sheetAnimation = requestAnimationFrame(step);
+      else finishSheetTransition();
+    }
+    sheetAnimation = requestAnimationFrame(step);
   }
 
   function setSheetTranslate(translate) {
     const height = gesture?.height || window.innerHeight;
     dragTranslate = clampValue(translate, 0, height);
     const progress = height > 0 ? 1 - (dragTranslate / height) : 0;
+    if (gesture?.mode === "expand" && canAnimateSheet()) {
+      setSheetProgress(progress);
+      return;
+    }
     dom.fullPlayer.style.transform = `translateY(${dragTranslate}px)`;
     dom.playerBackdrop.style.opacity = String(clampValue(progress, 0, 1));
   }
 
-  function startDragVisuals() {
+  function startDragVisuals(mode) {
+    if (slideSettleTimer !== null) {
+      window.clearTimeout(slideSettleTimer);
+      slideSettleTimer = null;
+      dom.fullPlayer.style.removeProperty("transform");
+      dom.playerBackdrop.style.removeProperty("opacity");
+    }
+    if (sheetAnimation !== null) window.cancelAnimationFrame(sheetAnimation);
+    sheetAnimation = null;
+    if (mode === "collapse" && sheetProgress !== null) finishSheetTransition();
     isDragging = true;
     dom.fullPlayer.hidden = false;
     dom.playerBackdrop.hidden = false;
     dom.fullPlayer.inert = false;
     dom.fullPlayer.setAttribute("aria-hidden", "false");
     dom.fullPlayer.classList.add("is-dragging");
+    if (mode === "expand" && canAnimateSheet()) prepareSheetTransition();
     dom.playerBackdrop.classList.add("is-dragging");
     document.body.classList.add("player-dragging");
+    document.body.classList.toggle("player-sheet-revealing", mode === "collapse");
   }
 
-  function endDragVisuals() {
+  function endDragVisuals({ preserveSlide = false } = {}) {
     isDragging = false;
     dom.fullPlayer.classList.remove("is-dragging");
     dom.playerBackdrop.classList.remove("is-dragging");
     document.body.classList.remove("player-dragging");
-    dom.fullPlayer.style.transform = "";
-    dom.playerBackdrop.style.opacity = "";
+    if (!preserveSlide) dom.fullPlayer.style.transform = "";
+    if (!preserveSlide && !dom.fullPlayer.classList.contains("is-mini-transition")) {
+      dom.playerBackdrop.style.opacity = "";
+    }
   }
 
   function onDragPointerDown(mode, event) {
@@ -1229,7 +1383,9 @@ export function createPlayerView({
       lastY: event.clientY,
       lastTime: event.timeStamp || performance.now(),
       velocity: 0,
-      height: sheetHeight(),
+      height: mode === "collapse"
+        ? dom.fullPlayer.getBoundingClientRect().height || window.innerHeight
+        : sheetHeight(),
       pointerId: event.pointerId,
       target: event.currentTarget,
       active: false,
@@ -1238,7 +1394,7 @@ export function createPlayerView({
 
   function activateGesture(event) {
     gesture.active = true;
-    startDragVisuals();
+    startDragVisuals(gesture.mode);
     setSheetTranslate(gesture.mode === "expand" ? gesture.height : 0);
     gesture.target.setPointerCapture?.(event.pointerId);
   }
@@ -1304,21 +1460,43 @@ export function createPlayerView({
       ? progress > DRAG_COMPLETE_FRACTION
       : progress > (1 - DRAG_COMPLETE_FRACTION);
 
-    settleDrag(shouldOpen);
+    settleDrag(shouldOpen, progress, g.mode);
   }
 
-  function settleDrag(open) {
+  function settleSlide(open) {
+    endDragVisuals({ preserveSlide: true });
+    if (open) setExpandedUi(true);
+    else collapse({ restoreButtonFocus: false });
+
+    requestAnimationFrame(() => {
+      void dom.fullPlayer.offsetWidth;
+      dom.fullPlayer.style.transform = open ? "translateY(0)" : "translateY(100%)";
+      dom.playerBackdrop.style.opacity = open ? "1" : "0";
+      slideSettleTimer = window.setTimeout(() => {
+        dom.fullPlayer.style.removeProperty("transform");
+        dom.playerBackdrop.style.removeProperty("opacity");
+        document.body.classList.remove("player-sheet-revealing");
+        slideSettleTimer = null;
+      }, SHEET_TRANSITION_MS + 40);
+    });
+  }
+
+  function settleDrag(open, progress, mode) {
+    if (mode === "collapse") {
+      settleSlide(open);
+      return;
+    }
     endDragVisuals();
     if (open) {
+      animateSheet(progress, 1);
       if (!playerState.getState().isExpanded) {
         restoreFocusTo = dom.miniPlayerExpand;
         playerState.setExpanded(true);
       } else {
         setExpandedUi(true);
       }
-    } else if (playerState.getState().isExpanded) {
-      collapse({ restoreButtonFocus: false });
     } else {
+      animateSheet(progress, 0);
       setExpandedUi(false);
     }
   }
@@ -1597,6 +1775,10 @@ export function createPlayerView({
   });
   document.addEventListener("keydown", trapFocus);
   window.addEventListener("resize", () => {
+    if (sheetAnimation !== null || dom.fullPlayer.classList.contains("is-mini-transition")) {
+      if (sheetAnimation !== null) window.cancelAnimationFrame(sheetAnimation);
+      finishSheetTransition();
+    }
     requestAnimationFrame(updateFullPlayerTitleMarquee);
     if (fullPlayerMode !== FULL_PLAYER_MODES.PLAYER && compactQueueRow) {
       const episode = playerState.getState().selectedEpisode;

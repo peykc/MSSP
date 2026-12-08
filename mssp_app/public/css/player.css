@@ -25,7 +25,19 @@ body.has-player .app {
   background: #2a2624;
   border: 1px solid rgba(248, 242, 236, 0.14);
   border-radius: 20px;
-  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.42), inset 0 1px rgba(255, 255, 255, 0.05);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.42);
+}
+
+.mini-player.is-sheet-transition {
+  z-index: 130;
+  pointer-events: none;
+  max-width: none;
+  margin: 0;
+  overflow: hidden;
+}
+
+body.player-expanded:not(.player-sheet-revealing) .mini-player:not(.is-sheet-transition) #miniPlayerCover {
+  visibility: hidden;
 }
 
 .mini-player::before,
@@ -39,6 +51,25 @@ body.has-player .app {
   border-radius: 999px;
   pointer-events: none;
   content: "";
+}
+
+.mini-player.is-sheet-transition::before,
+.mini-player.is-sheet-transition::after {
+  opacity: var(--mini-content-opacity, 1);
+}
+
+.mini-player.is-sheet-transition > .mini-player__expand,
+.mini-player.is-sheet-transition > .mini-player__controls {
+  height: var(--mini-player-height);
+  align-self: end;
+  opacity: var(--mini-content-opacity, 1);
+}
+
+.mini-player.is-sheet-transition > #miniPlayerCover {
+  position: absolute;
+  z-index: 3;
+  object-fit: cover;
+  pointer-events: none;
 }
 
 .mini-player::before {
@@ -93,6 +124,7 @@ body.player-dragging {
 
 .mini-player__copy {
   display: grid;
+  grid-column: 2;
   min-width: 0;
   gap: 4px;
   font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
@@ -221,6 +253,22 @@ body.player-dragging {
   transition: none;
 }
 
+.player-sheet-gap {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 115;
+  height: var(--mini-player-bottom-fill);
+  background: #1f1d1c;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.player-sheet-gap[hidden] {
+  display: none;
+}
+
 .full-player {
   position: fixed;
   inset: 0;
@@ -299,6 +347,48 @@ body.player-dragging {
 .full-player.is-dragging {
   transition: none;
   will-change: transform;
+}
+
+@media (max-width: 639px) and (orientation: portrait) {
+  .full-player {
+    box-shadow: none;
+  }
+
+  .mini-player.is-sheet-transition .full-player {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    box-shadow: none;
+    transform: none;
+    transition: none;
+  }
+
+  .full-player.is-mini-transition > .full-player__ambient {
+    opacity: var(--sheet-ambient-opacity, 0);
+  }
+
+  .full-player.is-mini-transition .full-player__cover {
+    visibility: hidden;
+  }
+
+  .full-player.is-mini-transition :is(
+    .full-player__collapse,
+    .full-player__now-playing-area,
+    .full-player__queue-panel,
+    .full-player__transcript-panel,
+    .full-player__playback,
+    .full-player__controls,
+    .full-player__utility-row
+  ) {
+    opacity: var(--sheet-content-opacity, 0);
+  }
+
+  .full-player.is-mini-transition .full-player__collapse {
+    opacity: var(--sheet-grabber-opacity, 0);
+  }
 }
 
 .full-player__collapse {

@@ -9,7 +9,7 @@ import {
   createSecretTapGesture,
 } from "./community/presencePeaksChart.js?v=peaks-secret-a";
 import { createViewProgress } from "./community/viewProgress.js";
-import { dom } from "./dom.js?v=mini-player-forward";
+import { dom } from "./dom.js?v=mini-player-grow";
 import { createEpisodeDetails } from "./episodeDetails.js?v=poll-cut-a";
 import { createEpisodeList } from "./episodeList.js?v=share-short-a";
 import {
@@ -23,12 +23,12 @@ import {
 import { createCoverFilters } from "./filters.js";
 import { createFavoritesStore } from "./favoritesStore.js";
 import { createLibraryView } from "./libraryView.js?v=mini-scroll-a";
-import { createAudioController } from "./player/audioController.js?v=lock-play-b";
+import { createAudioController } from "./player/audioController.js?v=lock-play-resume";
 import { createMediaSessionController } from "./player/mediaSessionController.js?v=lock-play-b";
 import { createPatreonRssModal } from "./patreonRssModal.js?v=splash-ready-a";
 import { createPlaybackProgressStore } from "./player/playbackProgressStore.js";
 import { createPlayerState, PLAYBACK_STATUSES } from "./player/playerState.js";
-import { createPlayerView } from "./player/playerView.js?v=mini-player-forward";
+import { createPlayerView } from "./player/playerView.js?v=mini-player-cover-return";
 import { getSourceStatus, SOURCE_STATUSES } from "./player/sourceStatus.js";
 import { createA2hsModal, initAddToHomeScreen } from "./a2hsModal.js?v=splash-ready-a";
 import { registerServiceWorker, initLaunchPullToRefresh, initPwaUpdates } from "./pwa.js?v=splash-failsafe-a";

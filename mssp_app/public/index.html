@@ -51,7 +51,7 @@
     <link rel="stylesheet" href="./css/tooltip.css">
     <link rel="stylesheet" href="./css/responsive.css?v=fav-empty-a">
     <link rel="stylesheet" href="./css/utilities.css">
-    <link rel="stylesheet" href="./css/player.css?v=floating-mini-player-e">
+    <link rel="stylesheet" href="./css/player.css?v=mini-player-cover-return">
     <link rel="stylesheet" href="./css/pwa-update.css?v=a2hs-b">
     <link rel="stylesheet" href="./css/patreon-rss.css?v=a2hs-f">
     <link rel="stylesheet" href="./css/transcript.css?v=share-moment-i">
@@ -644,6 +644,7 @@
       </section>
     </div>
     <button class="player-backdrop" id="playerBackdrop" type="button" aria-label="Collapse full player" hidden></button>
+    <div class="player-sheet-gap" id="playerSheetGap" aria-hidden="true" hidden></div>
     <section class="full-player" id="fullPlayer" role="dialog" aria-modal="true" aria-labelledby="fullPlayerTitle" tabindex="-1" data-mode="player" hidden>
       <div class="full-player__ambient" aria-hidden="true">
         <canvas class="full-player__ambient-canvas" width="80" height="142"></canvas>
@@ -836,6 +837,6 @@
     </section>
     <div id="global-tooltip" class="global-tooltip"></div>
     <script src="./js/apiClient.js?v=static-first-data"></script>
-    <script type="module" src="./js/main.js?v=mini-player-forward"></script>
+    <script type="module" src="./js/main.js?v=lock-play-resume"></script>
   </body>
 </html>

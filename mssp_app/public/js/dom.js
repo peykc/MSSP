@@ -84,6 +84,7 @@ export const dom = {
   backButton: getRequiredElement("backButton"),
   app: getRequiredElement("app"),
   playerBackdrop: getRequiredElement("playerBackdrop"),
+  playerSheetGap: getRequiredElement("playerSheetGap"),
   fullPlayer: getRequiredElement("fullPlayer"),
   fullPlayerCollapse: getRequiredElement("fullPlayerCollapse"),
   fullPlayerHero: getRequiredElement("fullPlayerHero"),

@@ -1,4 +1,4 @@
-const RELEASE_ID = "v445";
+const RELEASE_ID = "v454";
 const CACHE_PREFIX = "mssp-";
 const SHELL_CACHE_PREFIX = `${CACHE_PREFIX}shell-`;
 const DATA_CACHE_PREFIX = `${CACHE_PREFIX}data-`;
@@ -24,14 +24,14 @@ const SHELL_PATHS = [
   "./css/tooltip.css",
   "./css/responsive.css?v=fav-empty-a",
   "./css/utilities.css",
-  "./css/player.css?v=floating-mini-player-e",
+  "./css/player.css?v=mini-player-cover-return",
   "./css/pwa-update.css?v=a2hs-b",
   "./css/patreon-rss.css?v=a2hs-f",
   "./css/transcript.css?v=share-moment-i",
   "./css/global-search.css?v=share-moment-i",
   "./css/share-moment.css?v=share-moment-i",
   "./js/apiClient.js?v=static-first-data",
-  "./js/main.js?v=mini-player-forward",
+  "./js/main.js?v=lock-play-resume",
   "./js/a2hsModal.js?v=splash-ready-a",
   "./js/community/communityIdentity.js",
   "./js/community/communityPresence.js?v=poll-cut-a",
@@ -44,7 +44,7 @@ const SHELL_PATHS = [
   "./js/calendarModal.js?v=heatmap-full-labels-a",
   "./js/collectionGlyphs.js",
   "./js/collectionsView.js?v=splash-ready-a",
-  "./js/dom.js?v=mini-player-forward",
+  "./js/dom.js?v=mini-player-grow",
   "./js/episodeDetails.js?v=poll-cut-a",
   "./js/episodeRow.js?v=share-short-a",
   "./js/episodeList.js?v=share-short-a",
@@ -57,11 +57,11 @@ const SHELL_PATHS = [
   "./js/statsPageView.js",
   "./js/libraryView.js?v=mini-scroll-a",
   "./js/launchSplash.js",
-  "./js/player/audioController.js?v=lock-play-b",
+  "./js/player/audioController.js?v=lock-play-resume",
   "./js/player/coverAmbient.js?v=ambient-stamp-c",
   "./js/player/mediaSessionController.js?v=lock-play-b",
   "./js/player/playerState.js",
-  "./js/player/playerView.js?v=mini-player-forward",
+  "./js/player/playerView.js?v=mini-player-cover-return",
   "./js/player/sourceStatus.js",
   "./js/player/transcriptView.js?v=share-short-a",
   "./js/player/transcriptSearch.js?v=search-ops-a",

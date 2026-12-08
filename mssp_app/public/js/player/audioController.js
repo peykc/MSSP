@@ -218,15 +218,8 @@ export function createAudioController({
         : PLAYBACK_STATUSES.LOADING_SOURCE
     );
 
-    if (audio.readyState < HAVE_FUTURE_DATA && !audio.error) {
-      const ready = await waitUntilCanPlay(loadToken);
-      if (!ready || commandToken !== playbackCommandToken || !playbackIntent || !isCurrentSource()) {
-        if (pendingPlayToken === commandToken) pendingPlayToken = null;
-        return false;
-      }
-    }
-
     try {
+      // Keep play() in the control gesture. The media element can buffer after the call.
       await audio.play();
       if (pendingPlayToken === commandToken) pendingPlayToken = null;
       if (commandToken !== playbackCommandToken) {
@@ -242,7 +235,7 @@ export function createAudioController({
       if (commandToken !== playbackCommandToken || !playbackIntent || !isCurrentSource()) return false;
       if (pendingPlayToken === commandToken) pendingPlayToken = null;
 
-      if (!audio.error && audio.readyState < HAVE_ENOUGH_DATA) {
+      if (error?.name === "AbortError" && !audio.error && audio.readyState < HAVE_FUTURE_DATA) {
         playerState.setPlaybackStatus(PLAYBACK_STATUSES.BUFFERING_PLAYBACK);
         void waitUntilCanPlay(loadToken).then((ready) => {
           if (ready && playbackIntent && commandToken === playbackCommandToken) void play();
