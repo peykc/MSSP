@@ -6,7 +6,8 @@ const HARD_REFRESH_TIMEOUT_MS = 30_000;
 const PULL_CLAIM_THRESHOLD = 8;
 const PULL_REFRESH_THRESHOLD = 100;
 const PULL_INDICATOR_MAX = 124;
-const PULL_CYCLE_START_MS = 250;
+const PULL_MIN_TURN_MS = 750;
+const PULL_MAX_TURN_MS = 2_750;
 const PULL_SPOKE_OPACITIES = [1, 0.88, 0.76, 0.64, 0.52, 0.40, 0.28, 0.16];
 const PROTECTED_PLAYBACK_STATUSES = new Set([
   "loading_source",
@@ -324,7 +325,6 @@ export function initLaunchPullToRefresh({
   let gesture = null;
   let refreshing = false;
   let resetTimer = null;
-  let cycleTimer = null;
 
   if (!scroller || !launchView || !indicator || !label || !spinner) {
     return { cancel() {}, destroy() {} };
@@ -346,10 +346,12 @@ export function initLaunchPullToRefresh({
   function onTouchStart(event) {
     if (refreshing || event.touches.length !== 1 || !launchIsEligible()) return;
     if (!launchView.contains(event.target)) return;
+    if (resetTimer !== null) resetIndicator();
     const touch = event.touches[0];
     gesture = {
       startX: touch.clientX,
       startY: touch.clientY,
+      startedAt: event.timeStamp,
       claimed: false,
       armed: false,
       distance: 0,
@@ -400,18 +402,23 @@ export function initLaunchPullToRefresh({
     scroller.style.setProperty("--pull-offset", `${pageOffset}px`);
     if (!gesture.armed && pageOffset >= PULL_REFRESH_THRESHOLD) {
       gesture.armed = true;
+      // A pull to the refresh threshold sets the pace for a half-turn.
+      const timeToThreshold = (event.timeStamp - gesture.startedAt) * PULL_REFRESH_THRESHOLD / rawDistance;
+      const turnDuration = Math.max(PULL_MIN_TURN_MS, Math.min(PULL_MAX_TURN_MS, 2 * timeToThreshold));
+      indicator.style.setProperty("--pull-turn-duration", `${turnDuration}ms`);
       indicator.classList.add("is-arming");
-      window.clearTimeout(cycleTimer);
-      cycleTimer = window.setTimeout(() => {
-        cycleTimer = null;
-        if (indicator.classList.contains("is-arming")) indicator.classList.add("is-cycling");
-      }, PULL_CYCLE_START_MS);
       label.textContent = "Release to refresh";
     }
   }
 
+  function onSpinnerAnimationStart(event) {
+    if (event.animationName === "pull-refresh-arm-to-180" && indicator.classList.contains("is-arming")) {
+      indicator.classList.add("is-cycling");
+    }
+  }
+
   function onSpinnerAnimationEnd(event) {
-    if (event.animationName !== "pull-refresh-arm" || !indicator.classList.contains("is-arming")) return;
+    if (event.animationName !== "pull-refresh-arm-to-180" || !indicator.classList.contains("is-arming")) return;
     indicator.classList.remove("is-arming");
     indicator.classList.add("is-ready");
   }
@@ -429,8 +436,8 @@ export function initLaunchPullToRefresh({
     scroller.classList.remove("is-pull-dragging");
     scroller.style.setProperty("--pull-offset", "56px");
     indicator.hidden = false;
-    indicator.classList.remove("is-pulling", "is-arming", "is-cycling", "is-error");
-    indicator.classList.add("is-ready", "is-refreshing");
+    indicator.classList.remove("is-pulling", "is-error");
+    indicator.classList.add("is-refreshing");
     label.textContent = "Refreshing…";
 
     try {
@@ -447,13 +454,12 @@ export function initLaunchPullToRefresh({
 
   function resetIndicator() {
     window.clearTimeout(resetTimer);
-    window.clearTimeout(cycleTimer);
     resetTimer = null;
-    cycleTimer = null;
     gesture = null;
     indicator.classList.remove("is-pulling", "is-arming", "is-cycling", "is-ready", "is-refreshing", "is-error");
     indicator.style.removeProperty("--pull-distance");
     indicator.style.removeProperty("--pull-progress");
+    indicator.style.removeProperty("--pull-turn-duration");
     for (let index = 1; index <= 8; index += 1) {
       indicator.style.removeProperty(`--spoke-${index}`);
     }
@@ -477,6 +483,7 @@ export function initLaunchPullToRefresh({
     document.removeEventListener("touchmove", onTouchMove, true);
     document.removeEventListener("touchend", onTouchEnd, true);
     document.removeEventListener("touchcancel", cancel, true);
+    spinner.removeEventListener("animationstart", onSpinnerAnimationStart);
     spinner.removeEventListener("animationend", onSpinnerAnimationEnd);
   }
 
@@ -484,6 +491,7 @@ export function initLaunchPullToRefresh({
   document.addEventListener("touchmove", onTouchMove, { passive: false, capture: true });
   document.addEventListener("touchend", onTouchEnd, { passive: true, capture: true });
   document.addEventListener("touchcancel", cancel, { passive: true, capture: true });
+  spinner.addEventListener("animationstart", onSpinnerAnimationStart);
   spinner.addEventListener("animationend", onSpinnerAnimationEnd);
 
   return { cancel, destroy };

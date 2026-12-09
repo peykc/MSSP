@@ -227,8 +227,11 @@ export function createCollectionsView({
           <img class="collection-hero__cover" src="${anthology.coverUrl}" alt="Matt and Shane's Secret Podcast" decoding="async" fetchpriority="high" width="1536" height="960">
           <span class="collection-hero__fade" aria-hidden="true"></span>
         </div>
+        <div class="collection-hero__copy">
+          <img class="collection-hero__cross" src="./assets/icons/hero-cross.svg" alt="">
+          <h2>${anthology.name}</h2>
+        </div>
         <div class="collection-hero__date">
-          <img class="collection-hero__cross collection-hero__cross--date" src="./assets/icons/hero-cross.svg" alt="">
           <div class="collection-hero__rule" aria-hidden="true">
             <span class="collection-card__seal-arm">
               <span class="collection-card__seal-line"></span>
@@ -241,15 +244,9 @@ export function createCollectionsView({
             </span>
           </div>
         </div>
-        <div class="collection-hero__copy">
-          <img class="collection-hero__cross collection-hero__cross--title" src="./assets/icons/hero-cross.svg" alt="">
-          <h2>${anthology.name}</h2>
-        </div>
         <button class="collection-hero__open" type="button">
-          <span class="collection-hero__open-band">
-            <img class="collection-hero__open-icon" src="./assets/icons/archive.svg" alt="">
-            <span>Open Archive</span>
-            <span aria-hidden="true">›</span>
+          <span class="collection-hero__open-cue">
+            <span class="collection-hero__open-label">Open archive</span>
           </span>
         </button>
       </article>

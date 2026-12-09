@@ -31,6 +31,7 @@
 }
 
 .launch {
+  --launch-card-surface: #211f1d;
   width: min(100%, 1180px);
   height: auto;
   min-height: 100%;
@@ -391,15 +392,17 @@ p {
 .collection-hero {
   position: relative;
   isolation: isolate;
-  display: block;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   overflow: hidden;
-  padding: 14px 16px 0;
+  padding: 14px 16px clamp(18px, 3vw, 24px);
   color: #f0ebe3;
   background: #0f0f0f;
   border: 1px solid rgba(255, 255, 255, 0.055);
   border-radius: 16px;
   box-shadow: 0 30px 70px -40px rgba(0, 0, 0, 0.9);
+  -webkit-tap-highlight-color: transparent;
 }
 
 .collection-hero__art {
@@ -442,20 +445,17 @@ p {
 
 .collection-hero__date {
   position: relative;
-  top: 12px;
   z-index: 1;
-  margin-top: -44px;
+  margin-top: clamp(16px, 3vw, 24px);
 }
 
 .collection-hero__cross {
+  position: relative;
+  z-index: 1;
   display: block;
   width: 38px;
   height: 35px;
-  margin: 0 auto 5px;
-}
-
-.collection-hero__cross--title {
-  display: none;
+  margin: 0 auto 10px;
 }
 
 .collection-hero__rule,
@@ -474,14 +474,13 @@ p {
   letter-spacing: 0.22em;
   text-align: center;
   text-indent: 0.22em;
-  background: #0f0f0f;
-  border: 1px solid rgba(240, 235, 227, 0.26);
+  background: var(--launch-card-surface);
   border-radius: 7px;
 }
 
 .collection-hero__copy {
   min-width: 0;
-  margin-top: 28px;
+  margin-top: -32px;
   text-align: center;
 }
 
@@ -496,46 +495,67 @@ p {
 }
 
 .collection-hero__open {
-  display: block;
-  width: calc(100% + 32px);
-  margin: 18px -16px 0;
+  display: inline-flex;
+  justify-self: center;
+  margin-top: clamp(12px, 1.5vw, 18px);
   padding: 0;
-  color: #1c1a17;
-  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-  font-size: 19px;
-  letter-spacing: 0.14em;
-  text-align: left;
-  text-transform: uppercase;
+  color: #e3d9c3;
+  font-size: clamp(0.875rem, 1.5vw, 1rem);
+  font-weight: 600;
+  line-height: 1.25;
+  appearance: none;
   cursor: pointer;
   background: transparent;
   border: 0;
-  border-radius: 0;
-  -webkit-tap-highlight-color: transparent;
 }
 
-/* Let the existing button receive clicks across the whole card. */
+.collection-hero__open-cue {
+  --chevron-stroke: 1.5px;
+  --chevron-size: calc(0.4em + var(--chevron-stroke));
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transform: translateX(calc((1 - var(--archive-action-progress, 1)) * (-50% + var(--chevron-size) / 2)));
+}
+
+.collection-hero__open-label {
+  clip-path: inset(0 0 0 calc((1 - var(--archive-action-progress, 1)) * 100%));
+}
+
+.collection-hero__open-cue::after {
+  box-sizing: border-box;
+  flex: none;
+  width: var(--chevron-size);
+  height: var(--chevron-size);
+  border-top: var(--chevron-stroke) solid currentColor;
+  border-right: var(--chevron-stroke) solid currentColor;
+  transform: rotate(45deg);
+  content: "";
+}
+
+@property --archive-action-progress {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+@keyframes archive-action-in {
+  from { --archive-action-progress: 0; }
+  to { --archive-action-progress: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.launch-loading) .launch__hero {
+    animation: archive-action-in 480ms cubic-bezier(0.3, 0, 0.25, 1) 520ms backwards;
+  }
+}
+
+/* One button receives input across the artwork and copy. */
 .collection-hero__open::after {
   position: absolute;
   z-index: 3;
   inset: 0;
   content: "";
-}
-
-.collection-hero__open-band {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 18px 20px;
-  background: linear-gradient(180deg, #e3dac9, #e3d3bb);
-  border-radius: inherit;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    inset 0 1px 0 rgba(0, 0, 0, 0.08);
-  transition: filter 180ms ease, transform 180ms ease;
-}
-
-.collection-hero__open:is(:hover, :focus-visible) .collection-hero__open-band {
-  filter: brightness(1.03);
 }
 
 .collection-hero__open:focus-visible {
@@ -545,24 +565,6 @@ p {
 .collection-hero:has(.collection-hero__open:focus-visible) {
   outline: 2px solid #ebce86;
   outline-offset: 3px;
-}
-
-.collection-hero__open-band > span:last-child {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  color: rgba(28, 26, 23, 0.5);
-  font-size: 28px;
-  font-weight: 600;
-  line-height: 1;
-  transform: translateY(-0.06em);
-}
-
-.collection-hero__open-icon {
-  display: block;
-  width: 22px;
-  height: 22px;
-  flex: 0 0 auto;
 }
 
 .collection-hero__details {
@@ -701,9 +703,8 @@ p {
 
 @media (min-width: 900px) {
   .collection-hero {
-    display: grid;
     grid-template-columns: minmax(0, 3fr) minmax(340px, 2fr);
-    grid-template-rows: 1fr auto;
+    grid-template-rows: 1fr auto auto 1fr;
     min-height: 0;
     column-gap: clamp(22px, 3vw, 38px);
     align-items: stretch;
@@ -712,8 +713,8 @@ p {
 
   .collection-hero__art {
     grid-column: 1;
-    grid-row: 1 / 3;
-    align-self: stretch;
+    grid-row: 1 / -1;
+    place-self: stretch;
     height: auto;
     margin: -14px 0 -20px -16px;
     aspect-ratio: 16 / 10;
@@ -727,45 +728,22 @@ p {
 
   .collection-hero__date {
     grid-column: 1;
-    grid-row: 1 / 3;
+    grid-row: 1 / -1;
     align-self: end;
     z-index: 2;
-    top: 0;
     margin: 0 clamp(14px, 2vw, 24px) -12px;
     pointer-events: none;
   }
 
   .collection-hero__copy {
     grid-column: 2;
-    grid-row: 1;
-    align-self: center;
+    grid-row: 2;
     margin-top: 0;
-  }
-
-  .collection-hero__cross--date {
-    display: none;
-  }
-
-  .collection-hero__cross--title {
-    display: block;
-    margin-bottom: 10px;
   }
 
   .collection-hero__open {
     grid-column: 2;
-    grid-row: 2;
-    align-self: end;
-    width: 100%;
-    margin: 0;
-    border-radius: 10px;
-  }
-
-  .collection-hero__open-band {
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 16px 34px -16px rgba(0, 0, 0, 0.6);
-  }
-
-  .collection-hero__open:is(:hover, :focus-visible) .collection-hero__open-band {
-    transform: translateY(-1px);
+    grid-row: 3;
   }
 }
 
@@ -992,7 +970,7 @@ p {
 
 .collection-card__art,
 .explore-button {
-  background: #211f1d;
+  background: var(--launch-card-surface);
   border-radius: clamp(8px, 1.2vw, 14px);
 }
 
@@ -1935,14 +1913,14 @@ p {
 }
 
 .collection-card__glyph[data-kind="paytch"] {
-  width: 13px;
-  height: 13px;
+  width: 10px;
+  height: 10px;
 }
 
 .collection-card__glyph--letters {
   display: block;
   font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
-  font-size: 14px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: -0.8px;
   line-height: 1;
@@ -2091,17 +2069,6 @@ p {
 
   .collection-hero__rule strong {
     padding-inline: 9px;
-  }
-
-  .collection-hero__open {
-    width: calc(100% + 24px);
-    margin-inline: -12px;
-    font-size: 16px;
-  }
-
-  .collection-hero__open-band {
-    gap: 10px;
-    padding-inline: 15px;
   }
 
   .collection-hero__legend > div {

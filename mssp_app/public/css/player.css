@@ -382,6 +382,16 @@ body.player-dragging {
   will-change: opacity;
 }
 
+@media (min-width: 640px) and (orientation: landscape) {
+  .full-player.is-mini-transition .full-player__cover-frame {
+    box-shadow: none;
+  }
+
+  .mini-player.is-sheet-transition > #miniPlayerCover {
+    box-shadow: 0 24px 64px rgba(0, 0, 0, calc(0.42 * var(--sheet-shadow-opacity, 0)));
+  }
+}
+
 .full-player.is-mini-transition :is(
   .full-player__collapse,
   .full-player__queue-panel,

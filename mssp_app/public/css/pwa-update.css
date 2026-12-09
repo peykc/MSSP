@@ -1,6 +1,7 @@
 .pull-refresh {
   --pull-progress: 0;
-  --pull-arm-duration: 700ms;
+  --pull-half-turn-duration: calc(var(--pull-turn-duration) / 2);
+  --pull-spoke-duration: 2.7s;
   position: fixed;
   top: calc(env(safe-area-inset-top, 0px) + 14px);
   left: 50%;
@@ -54,24 +55,31 @@
 }
 
 .pull-refresh.is-arming .pull-refresh__spinner {
-  animation: pull-refresh-arm var(--pull-arm-duration) cubic-bezier(0.45, 0, 0.55, 1) forwards;
+  --pull-time-to-90: calc(var(--pull-half-turn-duration) * 0.3825);
+  --pull-time-after-90: calc(var(--pull-half-turn-duration) - var(--pull-time-to-90));
+
+  /* Split one easing curve at 90deg so the glow can start without a jump in speed. */
+  animation:
+    pull-refresh-arm-to-90 var(--pull-time-to-90) cubic-bezier(0.22, 0.1024, 0.65, 0.6287) forwards,
+    pull-refresh-arm-to-180 var(--pull-time-after-90) cubic-bezier(0.14, 0.2398, 0.56, 1) var(--pull-time-to-90) forwards;
 }
 
-.pull-refresh:is(.is-ready, .is-refreshing) .pull-refresh__spinner {
+.pull-refresh.is-ready .pull-refresh__spinner {
   transform: rotate(-180deg);
 }
 
-.pull-refresh:is(.is-cycling, .is-ready, .is-refreshing) .pull-refresh__spinner line {
-  animation: pull-refresh-spoke 1050ms linear infinite;
+.pull-refresh.is-cycling .pull-refresh__spinner line {
+  animation: pull-refresh-spoke var(--pull-spoke-duration) linear infinite;
+  animation-delay: calc(var(--pull-spoke-duration) * var(--pull-spoke-index, 0) / -8);
 }
 
-.pull-refresh:is(.is-cycling, .is-ready, .is-refreshing) .pull-refresh__spinner line:nth-child(2) { animation-delay: -131.25ms; }
-.pull-refresh:is(.is-cycling, .is-ready, .is-refreshing) .pull-refresh__spinner line:nth-child(3) { animation-delay: -262.5ms; }
-.pull-refresh:is(.is-cycling, .is-ready, .is-refreshing) .pull-refresh__spinner line:nth-child(4) { animation-delay: -393.75ms; }
-.pull-refresh:is(.is-cycling, .is-ready, .is-refreshing) .pull-refresh__spinner line:nth-child(5) { animation-delay: -525ms; }
-.pull-refresh:is(.is-cycling, .is-ready, .is-refreshing) .pull-refresh__spinner line:nth-child(6) { animation-delay: -656.25ms; }
-.pull-refresh:is(.is-cycling, .is-ready, .is-refreshing) .pull-refresh__spinner line:nth-child(7) { animation-delay: -787.5ms; }
-.pull-refresh:is(.is-cycling, .is-ready, .is-refreshing) .pull-refresh__spinner line:nth-child(8) { animation-delay: -918.75ms; }
+.pull-refresh__spinner line:nth-child(2) { --pull-spoke-index: 1; }
+.pull-refresh__spinner line:nth-child(3) { --pull-spoke-index: 2; }
+.pull-refresh__spinner line:nth-child(4) { --pull-spoke-index: 3; }
+.pull-refresh__spinner line:nth-child(5) { --pull-spoke-index: 4; }
+.pull-refresh__spinner line:nth-child(6) { --pull-spoke-index: 5; }
+.pull-refresh__spinner line:nth-child(7) { --pull-spoke-index: 6; }
+.pull-refresh__spinner line:nth-child(8) { --pull-spoke-index: 7; }
 
 .pull-refresh.is-error {
   color: #e49a8d;
@@ -95,7 +103,13 @@
   }
 }
 
-@keyframes pull-refresh-arm {
+@keyframes pull-refresh-arm-to-90 {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-90deg); }
+}
+
+@keyframes pull-refresh-arm-to-180 {
+  from { transform: rotate(-90deg); }
   to { transform: rotate(-180deg); }
 }
 
@@ -112,10 +126,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pull-refresh {
-    --pull-arm-duration: 1.5s;
-  }
-
-  .pull-refresh:is(.is-cycling, .is-ready, .is-refreshing) .pull-refresh__spinner line {
-    animation-duration: 1.6s;
+    --pull-half-turn-duration: calc(2750ms / 2);
+    --pull-spoke-duration: 3.2s;
   }
 }

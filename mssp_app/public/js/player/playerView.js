@@ -1216,7 +1216,7 @@ export function createPlayerView({
     dom.fullPlayer.style.setProperty("--sheet-ambient-opacity", String(amount));
     dom.fullPlayer.style.setProperty("--sheet-content-opacity", String(contentOpacity));
     dom.fullPlayer.style.setProperty("--sheet-grabber-opacity", String(grabberOpacity));
-    dom.fullPlayer.style.setProperty("--sheet-shadow-opacity", String(shadow));
+    mini.setProperty("--sheet-shadow-opacity", String(shadow));
     dom.playerSheetGap.style.opacity = String(Math.min(1, amount * 3));
     dom.playerBackdrop.style.opacity = String(amount);
     const artScaleProgress = clampValue((amount - 0.12) / 0.88, 0, 1);
@@ -1275,7 +1275,7 @@ export function createPlayerView({
     dom.fullPlayer.style.removeProperty("--sheet-ambient-opacity");
     dom.fullPlayer.style.removeProperty("--sheet-content-opacity");
     dom.fullPlayer.style.removeProperty("--sheet-grabber-opacity");
-    dom.fullPlayer.style.removeProperty("--sheet-shadow-opacity");
+    dom.miniPlayer.style.removeProperty("--sheet-shadow-opacity");
     dom.miniPlayer.classList.remove("is-sheet-transition");
     for (const property of ["inset", "width", "height", "border-radius", "border-width", "border-color", "--mini-content-opacity"]) {
       dom.miniPlayer.style.removeProperty(property);

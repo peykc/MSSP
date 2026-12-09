@@ -1,5 +1,5 @@
 import { createArchiveStatsView } from "./archiveStats.js?v=hours-reel";
-import { createCollectionsView } from "./collectionsView.js?v=explore-heatmap-scale";
+import { createCollectionsView } from "./collectionsView.js?v=archive-action-reveal";
 import { getCommunityClientId } from "./community/communityIdentity.js";
 import { createCommunityPresence } from "./community/communityPresence.js?v=poll-cut-a";
 import { createCommunitySignals, formatCommunityCount } from "./community/communitySignals.js?v=peaks-overlay";
@@ -28,10 +28,10 @@ import { createMediaSessionController } from "./player/mediaSessionController.js
 import { createPatreonRssModal } from "./patreonRssModal.js?v=patreon-rss-sheet";
 import { createPlaybackProgressStore } from "./player/playbackProgressStore.js";
 import { createPlayerState, PLAYBACK_STATUSES } from "./player/playerState.js";
-import { createPlayerView } from "./player/playerView.js?v=episode-type-label";
+import { createPlayerView } from "./player/playerView.js?v=wide-sheet-shadow";
 import { getSourceStatus, SOURCE_STATUSES } from "./player/sourceStatus.js";
 import { createA2hsModal, initAddToHomeScreen } from "./a2hsModal.js?v=splash-ready-a";
-import { registerServiceWorker, initLaunchPullToRefresh, initPwaUpdates } from "./pwa.js?v=splash-failsafe-a";
+import { registerServiceWorker, initLaunchPullToRefresh, initPwaUpdates } from "./pwa.js?v=touch-refresh-speed-floor";
 import { initSearch } from "./search.js";
 import { getPublicSourceForEpisode, loadPublicSources } from "./sources/publicSources.js";
 import { createPatreonRssSources } from "./sources/patreonRssSources.js?v=dirty-r2-a";
