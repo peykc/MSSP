@@ -1,16 +1,11 @@
-import { formatEpisodeDuration, formatEpisodeLabel, formatPlayerDate } from "./utils.js";
-import { formatCommunityCount } from "./community/communitySignals.js?v=poll-cut-a";
+import { formatEpisodeDuration, formatEpisodeLabel, formatEpisodeType, formatPlayerDate } from "./utils.js";
+import { renderCollectionGlyphSvg } from "./collectionGlyphs.js?v=hours-reel";
+import { formatCommunityCount, VIEW_EYE_ICON } from "./community/communitySignals.js?v=poll-cut-a";
+import { DURATION_ICON } from "./episodeRow.js?v=share-short-a";
 
 const STAR_ICON = `
   <svg aria-hidden="true" viewBox="0 0 24 24">
     <path d="m12 3.5 2.65 5.37 5.93.86-4.29 4.18 1.01 5.9L12 17.02l-5.3 2.79 1.01-5.9-4.29-4.18 5.93-.86L12 3.5Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-  </svg>
-`;
-
-const DURATION_ICON = `
-  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
-    <circle cx="12" cy="12" r="9"></circle>
-    <path d="M12 7v5l3 2"></path>
   </svg>
 `;
 
@@ -58,8 +53,11 @@ export function createEpisodeDetails({
     dom.heroDetails.hidden = false;
     setHeroCoverImage(episode.coverUrl, `${episode.title || "Selected episode"} cover`);
     const episodeLabel = formatEpisodeLabel(episode);
-    const accessLabel = episode.paytch ? "PAYTCH" : "Public";
-    const durationLabel = formatEpisodeDuration(episode.durationSeconds);
+    const durationLabel = formatEpisodeDuration(episode.durationSeconds, { minutesOnly: true });
+    const glyphKind = episode.coverKind || episode.collectionKind;
+    const glyph = ["old", "new", "paytch"].includes(glyphKind)
+      ? renderCollectionGlyphSvg(glyphKind, "hero-details__glyph", "6 0 24 20")
+      : "";
     const isFavorite = favoritesStore?.has(episode) ?? false;
     communitySignals?.setTrackedEpisodeKeys("details", [episode.episodeKey]);
 
@@ -72,13 +70,17 @@ export function createEpisodeDetails({
             <span class="full-player__title-text">${episode.title || "Untitled episode"}</span>
           </span>
         </h2>
-        <p class="full-player__meta">${episode.type || "MSSP"} · ${accessLabel}</p>
+        <p class="full-player__meta">${formatEpisodeType(episode)}</p>
       </div>
       <div class="hero-details__divider" aria-hidden="true"></div>
       <div class="hero-details__stats" aria-label="Episode and community activity">
-        <div class="hero-details__stat hero-details__stat--duration" aria-label="Episode length ${durationLabel}">
+        <div class="hero-details__stat hero-details__stat--duration" role="group" aria-label="Episode length ${durationLabel}">
           <span class="hero-details__stat-icon">${DURATION_ICON}</span>
-          <span class="hero-details__stat-value">${durationLabel}</span>
+          <span class="hero-details__stat-value" aria-hidden="true">${durationLabel}</span>
+        </div>
+        <div class="hero-details__stat" data-community-signal="views" role="group" aria-label="View count pending">
+          <span class="hero-details__stat-icon">${VIEW_EYE_ICON}</span>
+          <span class="hero-details__stat-value" aria-hidden="true">—</span>
         </div>
         <button
           class="hero-details__stat hero-details__stat--favorite"
@@ -90,6 +92,7 @@ export function createEpisodeDetails({
           <span class="hero-details__stat-icon">${STAR_ICON}</span>
           <span class="hero-details__stat-value">—</span>
         </button>
+        ${glyph}
       </div>
     `;
     dom.heroDetails.querySelector('[data-community-signal="stars"]')?.addEventListener("click", () => {
@@ -101,19 +104,27 @@ export function createEpisodeDetails({
   }
 
   function updateCommunityStats(episode) {
-    if (!episode || dom.heroDetails.querySelector('[data-community-signal="stars"]') === null) return;
-    const signals = communitySignals?.getEpisodeSignals(episode.episodeKey) || {
-      stars: null,
-      views: null,
-    };
+    if (!episode) return;
+    const signals = communitySignals?.getEpisodeSignals(episode.episodeKey);
+    const viewsStat = dom.heroDetails.querySelector('[data-community-signal="views"]');
+    if (viewsStat) {
+      const views = signals?.views;
+      const viewCount = formatCommunityCount(views);
+      viewsStat.querySelector(".hero-details__stat-value").textContent = viewCount;
+      viewsStat.setAttribute(
+        "aria-label",
+        Number.isFinite(views) ? `${viewCount} ${views === 1 ? "view" : "views"}` : "View count pending",
+      );
+    }
     const starButton = dom.heroDetails.querySelector('[data-community-signal="stars"]');
     const starValue = starButton?.querySelector(".hero-details__stat-value");
+    const starCount = formatCommunityCount(signals?.stars);
     const isFavorite = favoritesStore?.has(episode) ?? false;
-    if (starValue) starValue.textContent = formatCommunityCount(signals.stars);
+    if (starValue) starValue.textContent = starCount;
     starButton?.setAttribute("aria-pressed", String(isFavorite));
     starButton?.setAttribute(
       "aria-label",
-      `${isFavorite ? "Remove from favorites" : "Add to favorites"}, ${formatCommunityCount(signals.stars)} total stars`,
+      `${isFavorite ? "Remove from favorites" : "Add to favorites"}, ${starCount} total stars`,
     );
   }
 

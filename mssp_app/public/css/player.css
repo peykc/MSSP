@@ -270,6 +270,7 @@ body.player-dragging {
 }
 
 .full-player {
+  --row: 84px;
   position: fixed;
   inset: 0;
   z-index: 120;

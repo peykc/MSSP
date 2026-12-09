@@ -1,6 +1,12 @@
 import { SOURCE_STATUSES } from "./player/sourceStatus.js";
-import { formatEpisodeLabel, formatTimeRemaining } from "./utils.js";
+import { formatEpisodeDuration, formatEpisodeLabel, formatTimeRemaining } from "./utils.js";
 import { formatViewSignal, VIEW_EYE_ICON, VIEW_PENDING_MARK } from "./community/communitySignals.js?v=poll-cut-a";
+
+export const DURATION_ICON = `
+  <svg aria-hidden="true" viewBox="0 0 64 64" fill="currentColor">
+    <path d="M32,0C14.328,0,0,14.328,0,32s14.328,32,32,32s32-14.328,32-32S49.672,0,32,0z M42.844,42.844c-1.566,1.566-4.168,1.488-5.734-0.078l-7.934-7.934c-0.371-0.367-0.664-0.812-0.867-1.305C28.105,33.039,28,32.523,28,32V16c0-2.211,1.789-4,4-4s4,1.789,4,4v14.344l6.859,6.859C44.426,38.77,44.406,41.281,42.844,42.844z"></path>
+  </svg>
+`;
 
 export const COMPLETED_ICON = `
   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -22,15 +28,22 @@ export const FAVORITE_ICON = `
   </svg>
 `;
 
-const LOCK_ICON = `
+export const LOCK_ICON = `
   <svg aria-hidden="true" viewBox="0 0 24 24">
     <path fill-rule="evenodd" clip-rule="evenodd" d="M7 9V7a5 5 0 0 1 10 0v2h1a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h1Zm2 0h6V7a3 3 0 0 0-6 0v2Zm3 4a2 2 0 0 1 1.18 3.62L14 20h-4l.82-3.38A2 2 0 0 1 12 13Z"></path>
   </svg>
 `;
 
-const PLAY_ICON = `
+export const PLAY_ICON = `
   <svg aria-hidden="true" viewBox="0 0 24 24">
     <path d="m7 4 12 8-12 8V4Z"></path>
+  </svg>
+`;
+
+export const PAUSE_ICON = `
+  <svg aria-hidden="true" viewBox="0 0 24 24">
+    <path d="M7 5h3v14H7V5Z"></path>
+    <path d="M14 5h3v14h-3V5Z"></path>
   </svg>
 `;
 
@@ -243,24 +256,29 @@ export function buildEpisodeShareUrl(episode, { t } = {}) {
   return url.toString();
 }
 
-export function getEpisodeRowHTML({ includePlay = true, includeSignals = false } = {}) {
-  const playButton = includePlay
-    ? `<button class="episode-row__play" type="button"></button>`
+export function getEpisodeRowHTML({ includePlay = true, includeSignals = false, includeDuration = false } = {}) {
+  const playIcon = includePlay
+    ? `<span class="episode-row__play-icon" aria-hidden="true"></span>`
     : "";
-  const signals = includeSignals
-    ? `<span class="episode-row__signals" aria-label="Episode views">
-        <span class="episode-row__signal episode-row__signal--views" data-signal="views">
-          <span class="episode-row__signal-icon" aria-hidden="true">${VIEW_EYE_ICON}</span>
-          <span class="episode-row__signal-count" data-views-count>${VIEW_PENDING_MARK}</span>
-        </span>
+  const duration = includeDuration
+    ? `<span class="episode-row__signal episode-row__duration">
+        <span class="episode-row__signal-icon" aria-hidden="true">${DURATION_ICON}</span>
+        <span class="episode-row__duration-value"></span>
       </span>`
     : "";
+  const views = includeSignals
+    ? `<span class="episode-row__signal episode-row__signal--views" data-signal="views" aria-label="Episode views">
+        <span class="episode-row__signal-icon" aria-hidden="true">${VIEW_EYE_ICON}</span>
+        <span class="episode-row__signal-count" data-views-count>${VIEW_PENDING_MARK}</span>
+      </span>`
+    : "";
+  const signals = duration || views ? `<span class="episode-row__signals">${duration}${views}</span>` : "";
 
   return `
-    <button class="episode-row__cover" type="button">
+    <button class="episode-row__cover${includePlay ? " episode-row__play" : ""}" type="button">
       <img src="" alt="">
+      ${playIcon}
     </button>
-    ${playButton}
     <div class="episode-row__body">
       <button class="episode-row__select" type="button">
         <span class="episode-row__main">
@@ -323,6 +341,7 @@ export function populateEpisodeRow(row, episode) {
   const episodeLabel = formatEpisodeLabel(episode);
   const coverImg = row.querySelector(".episode-row__cover img");
   const titleEl = row.querySelector(".episode-row__title-text");
+  const durationEl = row.querySelector(".episode-row__duration-value");
 
   row.dataset.id = String(episode.id);
   row.dataset.episodeKey = episode.episodeKey;
@@ -332,25 +351,30 @@ export function populateEpisodeRow(row, episode) {
   }
   row.querySelector(".episode-row__episode").textContent = episodeLabel;
   if (titleEl) titleEl.textContent = title;
+  if (durationEl) durationEl.textContent = formatEpisodeDuration(episode.durationSeconds, { minutesOnly: true });
   row.querySelector(".episode-row__date").textContent = episode.date || "";
-  row.querySelector(".episode-row__cover")?.setAttribute("aria-label", `Select ${title}`);
+  row.querySelector(".episode-row__cover:not(.episode-row__play)")?.setAttribute("aria-label", `Select ${title}`);
   row.querySelector(".episode-row__date")?.setAttribute("aria-label", `Select ${title}`);
 }
 
-export function updateEpisodeRowPlayButton(playButton, episode, getSourceStatusForEpisode) {
+function updateEpisodeRowPlayButton(playButton, episode, getSourceStatusForEpisode, isPlaybackActive) {
   if (!playButton) return;
   const title = episode.title || "Untitled episode";
   const sourceStatus = getSourceStatusForEpisode(episode);
   const isLocked = sourceStatus.id === SOURCE_STATUSES.RSS_REQUIRED;
   const isReady = sourceStatus.id === SOURCE_STATUSES.READY;
-  playButton.innerHTML = isLocked ? LOCK_ICON : PLAY_ICON;
-  playButton.classList.toggle("is-locked", isLocked);
+  const mode = isLocked ? "locked" : isReady && isPlaybackActive ? "pause" : "play";
+  if (playButton.dataset.controlMode !== mode) {
+    playButton.querySelector(".episode-row__play-icon").innerHTML =
+      mode === "locked" ? LOCK_ICON : mode === "pause" ? PAUSE_ICON : PLAY_ICON;
+    playButton.dataset.controlMode = mode;
+  }
   playButton.setAttribute(
     "aria-label",
     isLocked
       ? `Connect Patreon RSS for ${title}`
       : isReady
-        ? `Play ${title}`
+        ? `${mode === "pause" ? "Pause" : "Play"} ${title}`
         : `Open player for ${title}`,
   );
 }
@@ -446,12 +470,13 @@ export function refreshEpisodeRow(row, episode, {
   communitySignals,
   getSourceStatusForEpisode,
   isSelected = false,
+  isPlaybackActive = false,
   includePlay = true,
   includeSignals = false,
 } = {}) {
   populateEpisodeRow(row, episode);
   if (includePlay) {
-    updateEpisodeRowPlayButton(row.querySelector(".episode-row__play"), episode, getSourceStatusForEpisode);
+    updateEpisodeRowPlayButton(row.querySelector(".episode-row__play"), episode, getSourceStatusForEpisode, isPlaybackActive);
   }
   updateEpisodeRowProgress(row, episode, playbackProgressStore);
   updateEpisodeRowFavorite(row, episode, favoritesStore);
@@ -655,17 +680,15 @@ export function bindEpisodeRow(row, episode, {
   playbackProgressStore,
   favoritesStore,
   onFavoriteToggle,
-  getSourceStatusForEpisode,
   menuManager,
   onSelect,
   onActivate,
-  onPlay,
+  onPlaybackToggle,
   onMarkListened,
   onProgressChange,
 } = {}) {
   const coverButton = row.querySelector(".episode-row__cover");
   const selectButton = row.querySelector(".episode-row__select");
-  const playButton = row.querySelector(".episode-row__play");
   const dateButton = row.querySelector(".episode-row__date");
   const favoriteButton = row.querySelector(".episode-row__favorite");
   const menuRoot = row.querySelector(".episode-row__menu");
@@ -681,7 +704,12 @@ export function bindEpisodeRow(row, episode, {
     onSelect?.(episode, event);
   };
 
-  coverButton?.addEventListener("click", activate);
+  const togglePlayback = (event) => {
+    menuManager?.closeEpisodeMenu();
+    onPlaybackToggle?.(episode, event.currentTarget);
+  };
+
+  coverButton?.addEventListener("click", includePlay ? togglePlayback : activate);
   selectButton?.addEventListener("click", activate);
   dateButton?.addEventListener("click", (event) => {
     event.stopPropagation();
@@ -694,11 +722,6 @@ export function bindEpisodeRow(row, episode, {
     if (onFavoriteToggle) onFavoriteToggle(episode);
     else favoritesStore?.toggle(episode);
     updateEpisodeRowFavorite(row, episode, favoritesStore);
-  });
-
-  playButton?.addEventListener("click", (event) => {
-    menuManager?.closeEpisodeMenu();
-    onPlay?.(episode, event.currentTarget);
   });
 
   toggleButton?.addEventListener("click", (event) => {
@@ -751,10 +774,9 @@ export function bindEpisodeRow(row, episode, {
 }
 
 export function createEpisodeRow(episode, options = {}) {
-  const { includePlay = true, includeSignals = false } = options;
   const row = document.createElement("div");
   row.className = "episode-row";
-  row.innerHTML = getEpisodeRowHTML({ includePlay, includeSignals });
+  row.innerHTML = getEpisodeRowHTML(options);
   bindEpisodeRow(row, episode, options);
   refreshEpisodeRow(row, episode, options);
   return row;

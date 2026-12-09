@@ -10,8 +10,8 @@ import {
 } from "./community/presencePeaksChart.js?v=peaks-day-tally";
 import { createViewProgress } from "./community/viewProgress.js";
 import { dom } from "./dom.js?v=browse-metrics";
-import { createEpisodeDetails } from "./episodeDetails.js?v=poll-cut-a";
-import { createEpisodeList } from "./episodeList.js?v=share-short-a";
+import { createEpisodeDetails } from "./episodeDetails.js?v=episode-type-label";
+import { createEpisodeList } from "./episodeList.js?v=archive-minutes-views";
 import {
   EPISODE_SHARE_PARAM,
   EPISODE_SHARE_SHORT_PARAM,
@@ -28,7 +28,7 @@ import { createMediaSessionController } from "./player/mediaSessionController.js
 import { createPatreonRssModal } from "./patreonRssModal.js?v=patreon-rss-sheet";
 import { createPlaybackProgressStore } from "./player/playbackProgressStore.js";
 import { createPlayerState, PLAYBACK_STATUSES } from "./player/playerState.js";
-import { createPlayerView } from "./player/playerView.js?v=matched-close";
+import { createPlayerView } from "./player/playerView.js?v=episode-type-label";
 import { getSourceStatus, SOURCE_STATUSES } from "./player/sourceStatus.js";
 import { createA2hsModal, initAddToHomeScreen } from "./a2hsModal.js?v=splash-ready-a";
 import { registerServiceWorker, initLaunchPullToRefresh, initPwaUpdates } from "./pwa.js?v=splash-failsafe-a";
@@ -280,6 +280,17 @@ async function init() {
     });
   }
 
+  function toggleArchivePlayback(episode, trigger) {
+    const snapshot = playerState.getState();
+    if (snapshot.selectedEpisode?.episodeKey !== episode.episodeKey || !snapshot.source?.url) {
+      void requestPlay(episode, trigger);
+    } else if (snapshot.playbackRequested) {
+      audioController.pause();
+    } else {
+      void audioController.play();
+    }
+  }
+
   async function playEpisodeAtTime(episode, seconds, options = {}) {
     if (options.timeline) {
       playerView.primeTranscript(episode.episodeKey, options.timeline);
@@ -475,10 +486,11 @@ async function init() {
   episodeList = createEpisodeList({
     dom,
     state,
+    playerState,
     getVisibleEpisodes: () => coverFilters.getVisibleEpisodes(),
     renderDetails: episodeDetails.renderDetails,
     dismissGlobalTooltip,
-    onPlayRequest: requestPlay,
+    onPlaybackToggle: toggleArchivePlayback,
     getSourceStatusForEpisode,
     playbackProgressStore,
     favoritesStore,

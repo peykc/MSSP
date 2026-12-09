@@ -3,7 +3,6 @@ import {
   createEpisodeRowMenuManager,
   refreshEpisodeRow,
   updateEpisodeRowMarquee,
-  updateEpisodeRowPlayButton,
   updateEpisodeRowSignals,
 } from "./episodeRow.js?v=share-short-a";
 
@@ -18,10 +17,11 @@ function getRowHeight() {
 export function createEpisodeList({
   dom,
   state,
+  playerState,
   getVisibleEpisodes,
   renderDetails,
   dismissGlobalTooltip,
-  onPlayRequest,
+  onPlaybackToggle,
   getSourceStatusForEpisode,
   playbackProgressStore,
   favoritesStore,
@@ -30,6 +30,7 @@ export function createEpisodeList({
 }) {
   const rowCache = new Map();
   const menuManager = createEpisodeRowMenuManager({ scrollRoot: dom.episodeList });
+  let activePlaybackKey = null;
 
   function closeEpisodeMenu() {
     menuManager.closeEpisodeMenu();
@@ -107,6 +108,7 @@ export function createEpisodeList({
         communitySignals,
         getSourceStatusForEpisode,
         isSelected,
+        isPlaybackActive: episode.episodeKey === activePlaybackKey,
         includePlay: true,
         includeSignals: true,
       });
@@ -125,11 +127,7 @@ export function createEpisodeList({
   }
 
   function getMemoizedRow(episode) {
-    if (rowCache.has(episode.id)) {
-      const row = rowCache.get(episode.id);
-      updateEpisodeRowPlayButton(row.querySelector(".episode-row__play"), episode, getSourceStatusForEpisode);
-      return row;
-    }
+    if (rowCache.has(episode.id)) return rowCache.get(episode.id);
 
     const row = createEpisodeRow(episode, {
       includePlay: true,
@@ -137,6 +135,7 @@ export function createEpisodeList({
       favoritesStore,
       communitySignals,
       includeSignals: true,
+      includeDuration: true,
       getSourceStatusForEpisode,
       menuManager,
       onFavoriteToggle,
@@ -146,14 +145,18 @@ export function createEpisodeList({
         renderDetails();
         renderVisibleRows();
       },
-      onPlay: (targetEpisode, target) => {
-        closeEpisodeMenu();
-        onPlayRequest(targetEpisode, target);
-      },
+      onPlaybackToggle,
     });
     rowCache.set(episode.id, row);
     return row;
   }
+
+  playerState.subscribe(({ selectedEpisode, playbackRequested }) => {
+    const nextKey = playbackRequested ? selectedEpisode?.episodeKey ?? null : null;
+    if (nextKey === activePlaybackKey) return;
+    activePlaybackKey = nextKey;
+    if (dom.listItems.childElementCount) renderVisibleRows();
+  });
 
   communitySignals?.subscribe((changedKeys) => {
     for (const row of dom.listItems.children) {

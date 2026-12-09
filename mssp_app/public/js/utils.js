@@ -13,6 +13,11 @@ export function formatEpisodeLabel(episode) {
   return episode.episode ? `Ep. ${episode.episode}` : "Extra";
 }
 
+export function formatEpisodeType(episode) {
+  const type = episode.type || "MSSP";
+  return episode.paytch === "PAYTCH" ? `${type} · PAYTCH` : type;
+}
+
 export function formatPlayerDate(dateString) {
   if (!dateString) return "Unknown date";
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateString);
@@ -27,10 +32,11 @@ export function formatPlayerDate(dateString) {
   return date.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 }
 
-export function formatEpisodeDuration(durationSeconds) {
+export function formatEpisodeDuration(durationSeconds, { minutesOnly = false } = {}) {
   const seconds = Number(durationSeconds);
   if (!Number.isFinite(seconds) || seconds <= 0) return "—";
   const totalMinutes = Math.max(1, Math.round(seconds / 60));
+  if (minutesOnly) return `${totalMinutes}m`;
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
   if (!hours) return `${minutes}m`;

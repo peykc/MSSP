@@ -9,7 +9,7 @@
   --soft: rgba(255, 255, 255, 0.07);
   --accent: #d38a53;
   --paytch: #f96854;
-  --row: 84px;
+  --row: 68px;
   --page-scale: 1;
   --font-ui: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-family: var(--font-ui);

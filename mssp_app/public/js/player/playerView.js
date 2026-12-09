@@ -3,11 +3,14 @@ import { SOURCE_STATUSES } from "./sourceStatus.js";
 import { createCoverAmbient } from "./coverAmbient.js?v=ambient-stamp-c";
 import { createTranscriptView } from "./transcriptView.js?v=share-short-a";
 import { createTranscriptSearch } from "./transcriptSearch.js?v=search-ops-a";
-import { formatPlayerDate } from "../utils.js";
+import { formatEpisodeType, formatPlayerDate } from "../utils.js";
 import { formatViewSignal, VIEW_EYE_ICON, VIEW_PENDING_MARK } from "../community/communitySignals.js?v=poll-cut-a";
 import {
   createEpisodeRow,
   createEpisodeRowMenuManager,
+  LOCK_ICON,
+  PAUSE_ICON,
+  PLAY_ICON,
   refreshEpisodeRow,
   updateEpisodeRowFavorite,
   updateEpisodeRowMarquee,
@@ -26,25 +29,6 @@ const ACTIVE_PLAYBACK_STATUSES = new Set([
   PLAYBACK_STATUSES.BUFFERING_PLAYBACK,
   PLAYBACK_STATUSES.PLAYING,
 ]);
-
-const LOCK_ICON = `
-  <svg aria-hidden="true" viewBox="0 0 24 24">
-    <path fill-rule="evenodd" clip-rule="evenodd" d="M7 9V7a5 5 0 0 1 10 0v2h1a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h1Zm2 0h6V7a3 3 0 0 0-6 0v2Zm3 4a2 2 0 0 1 1.18 3.62L14 20h-4l.82-3.38A2 2 0 0 1 12 13Z"></path>
-  </svg>
-`;
-
-const PLAY_ICON = `
-  <svg aria-hidden="true" viewBox="0 0 24 24">
-    <path d="m7 4 12 8-12 8V4Z"></path>
-  </svg>
-`;
-
-const PAUSE_ICON = `
-  <svg aria-hidden="true" viewBox="0 0 24 24">
-    <path d="M7 5h3v14H7V5Z"></path>
-    <path d="M14 5h3v14h-3V5Z"></path>
-  </svg>
-`;
 
 const DRAG_ACTIVATE_PX = 8;
 const DRAG_VELOCITY_THRESHOLD = 0.45;
@@ -355,7 +339,6 @@ export function createPlayerView({
     maybeResetBurstOnContextChange(state, episode);
 
     const episodeLabel = episode.episode ? `Ep. ${episode.episode}` : "Extra";
-    const accessLabel = episode.paytch === "PAYTCH" ? "PAYTCH" : "Public";
     const source = state.sourceStatus;
     const playable = isPlayable(state);
 
@@ -378,7 +361,7 @@ export function createPlayerView({
     dom.fullPlayerEyebrow.textContent = formatPlayerDate(episode.date);
     fullPlayerEpisode.textContent = episodeLabel;
     fullPlayerTitleText.textContent = episode.title || "Untitled episode";
-    dom.fullPlayerMeta.textContent = `${episode.type || "MSSP"} · ${accessLabel}`;
+    dom.fullPlayerMeta.textContent = formatEpisodeType(episode);
     renderFavorite();
     renderCommunitySignals();
     dom.fullPlayer.classList.toggle("is-playback-active", ACTIVE_PLAYBACK_STATUSES.has(state.playbackStatus));

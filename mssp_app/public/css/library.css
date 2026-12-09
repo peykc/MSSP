@@ -121,7 +121,7 @@ body.has-player .library {
   gap: 18px;
   align-items: center;
   justify-content: space-between;
-  padding: 22px clamp(22px, 2.4vw, 34px);
+  padding: 10px clamp(22px, 2.4vw, 34px);
   border-bottom: 1px solid var(--line);
 }
 
