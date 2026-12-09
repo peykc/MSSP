@@ -118,11 +118,7 @@ function renderExploreHeatmapPreview() {
   return `
     <span class="explore-preview explore-preview--heatmap">
       <span class="explore-preview__heat-grid">${cells}</span>
-      <span class="explore-preview__legend">
-        <span>Fewer</span>
-        <span class="explore-preview__scale"></span>
-        <span>More</span>
-      </span>
+      <span class="explore-preview__scale"></span>
     </span>
   `;
 }

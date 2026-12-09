@@ -1,4 +1,4 @@
-const RELEASE_ID = "v492";
+const RELEASE_ID = "v495";
 const CACHE_PREFIX = "mssp-";
 const SHELL_CACHE_PREFIX = `${CACHE_PREFIX}shell-`;
 const DATA_CACHE_PREFIX = `${CACHE_PREFIX}data-`;
@@ -14,7 +14,7 @@ const SHELL_PATHS = [
   "./site.webmanifest",
   "./css/base.css?v=archive-row-spacing",
   "./css/layout.css?v=a2hs-b",
-  "./css/launch.css?v=header-alignment",
+  "./css/launch.css?v=explore-card-surface",
   "./css/archive.css?v=hours-reel",
   "./css/sealed-stone.css",
   "./css/library.css?v=archive-search-padding",
@@ -31,7 +31,7 @@ const SHELL_PATHS = [
   "./css/global-search.css?v=share-moment-i",
   "./css/share-moment.css?v=share-moment-i",
   "./js/apiClient.js?v=static-first-data",
-  "./js/main.js?v=episode-type-label",
+  "./js/main.js?v=explore-heatmap-scale",
   "./js/a2hsModal.js?v=splash-ready-a",
   "./js/community/communityIdentity.js",
   "./js/community/communityPresence.js?v=poll-cut-a",
@@ -43,7 +43,7 @@ const SHELL_PATHS = [
   "./js/archiveStats.js?v=hours-reel",
   "./js/calendarModal.js?v=heatmap-full-labels-a",
   "./js/collectionGlyphs.js?v=hours-reel",
-  "./js/collectionsView.js?v=glyph-letter-size",
+  "./js/collectionsView.js?v=explore-heatmap-scale",
   "./js/dom.js?v=browse-metrics",
   "./js/episodeDetails.js?v=episode-type-label",
   "./js/episodeRow.js?v=share-short-a",

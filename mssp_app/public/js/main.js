@@ -1,5 +1,5 @@
 import { createArchiveStatsView } from "./archiveStats.js?v=hours-reel";
-import { createCollectionsView } from "./collectionsView.js?v=glyph-letter-size";
+import { createCollectionsView } from "./collectionsView.js?v=explore-heatmap-scale";
 import { getCommunityClientId } from "./community/communityIdentity.js";
 import { createCommunityPresence } from "./community/communityPresence.js?v=poll-cut-a";
 import { createCommunitySignals, formatCommunityCount } from "./community/communitySignals.js?v=peaks-overlay";
