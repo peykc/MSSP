@@ -83,6 +83,7 @@ export function createPlayerView({
   let dragTranslate = 0;
   let sheetAnimation = null;
   let sheetProgress = null;
+  let sheetShadowOpacity = null;
   let sheetStart = null;
   let sheetArtStart = null;
   let sheetArtEnd = null;
@@ -1203,7 +1204,7 @@ export function createPlayerView({
       && !dom.miniPlayer.hidden;
   }
 
-  function setSheetProgress(progress) {
+  function setSheetProgress(progress, shadowOpacity = null) {
     const amount = clampValue(progress, 0, 1);
     if (!sheetStart || !sheetArtStart || !sheetArtEnd) return;
     const remaining = 1 - amount;
@@ -1223,9 +1224,16 @@ export function createPlayerView({
     mini.setProperty("--mini-content-opacity", String(clampValue(1 - amount * 10, 0, 1)));
     const contentOpacity = clampValue((amount - 0.88) / 0.12, 0, 1);
     const grabberOpacity = clampValue((amount - 0.04) / 0.18, 0, 1);
+    const shadow = shadowOpacity ?? clampValue(
+      (amount - (gesture?.mode === "collapse" ? 0.5 : 0.9))
+        / (gesture?.mode === "collapse" ? 0.5 : 0.1),
+      0,
+      1
+    );
     dom.fullPlayer.style.setProperty("--sheet-ambient-opacity", String(amount));
     dom.fullPlayer.style.setProperty("--sheet-content-opacity", String(contentOpacity));
     dom.fullPlayer.style.setProperty("--sheet-grabber-opacity", String(grabberOpacity));
+    dom.fullPlayer.style.setProperty("--sheet-shadow-opacity", String(shadow));
     dom.playerSheetGap.style.opacity = String(Math.min(1, amount * 3));
     dom.playerBackdrop.style.opacity = String(amount);
     const artScaleProgress = clampValue((amount - 0.12) / 0.88, 0, 1);
@@ -1236,6 +1244,7 @@ export function createPlayerView({
     art.height = `${sheetArtStart.height + (sheetArtEnd.height - sheetArtStart.height) * artScaleProgress}px`;
     art.borderRadius = `${12 - 4 * artScaleProgress}px`;
     sheetProgress = amount;
+    sheetShadowOpacity = shadow;
   }
 
   function prepareSheetTransition() {
@@ -1267,12 +1276,13 @@ export function createPlayerView({
   function updateSheetArtTarget() {
     if (sheetProgress === null || !dom.fullPlayer.classList.contains("is-mini-transition")) return;
     sheetArtEnd = measureExpandedCover();
-    setSheetProgress(sheetProgress);
+    setSheetProgress(sheetProgress, sheetShadowOpacity);
   }
 
   function finishSheetTransition() {
     sheetAnimation = null;
     sheetProgress = null;
+    sheetShadowOpacity = null;
     sheetStart = null;
     sheetArtStart = null;
     sheetArtEnd = null;
@@ -1282,6 +1292,7 @@ export function createPlayerView({
     dom.fullPlayer.style.removeProperty("--sheet-ambient-opacity");
     dom.fullPlayer.style.removeProperty("--sheet-content-opacity");
     dom.fullPlayer.style.removeProperty("--sheet-grabber-opacity");
+    dom.fullPlayer.style.removeProperty("--sheet-shadow-opacity");
     dom.miniPlayer.classList.remove("is-sheet-transition");
     for (const property of ["inset", "width", "height", "border-radius", "border-width", "border-color", "--mini-content-opacity"]) {
       dom.miniPlayer.style.removeProperty(property);
@@ -1301,15 +1312,23 @@ export function createPlayerView({
   function animateSheet(from, to) {
     if (!canAnimateSheet()) return;
     const start = sheetProgress ?? from;
+    const startShadowOpacity = sheetShadowOpacity ?? (to < start ? 1 : 0);
     if (sheetAnimation !== null) window.cancelAnimationFrame(sheetAnimation);
     prepareSheetTransition();
-    setSheetProgress(start);
+    setSheetProgress(start, startShadowOpacity);
     const duration = Math.max(1, SHEET_TRANSITION_MS * Math.abs(to - start));
     const startedAt = performance.now();
     function step(now) {
       const fraction = clampValue((now - startedAt) / duration, 0, 1);
       const eased = 1 - (1 - fraction) ** 3;
-      setSheetProgress(start + (to - start) * eased);
+      const shadowFraction = to < start
+        ? clampValue(fraction / 0.24, 0, 1)
+        : clampValue((fraction - 0.5) / 0.5, 0, 1);
+      const targetShadowOpacity = to < start ? 0 : 1;
+      setSheetProgress(
+        start + (to - start) * eased,
+        startShadowOpacity + (targetShadowOpacity - startShadowOpacity) * shadowFraction
+      );
       if (fraction < 1) sheetAnimation = requestAnimationFrame(step);
       else finishSheetTransition();
     }

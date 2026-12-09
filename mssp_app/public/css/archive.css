@@ -587,6 +587,11 @@ body.has-player .stats-view {
   opacity: 0.88;
 }
 
+.archive-hours__glyph[data-kind="paytch"] {
+  width: 36px;
+  height: 19px;
+}
+
 .archive-hours__bar {
   height: clamp(22px, 3vw, 28px);
   overflow: hidden;

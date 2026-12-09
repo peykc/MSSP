@@ -376,15 +376,23 @@ body.player-dragging {
   visibility: hidden;
 }
 
+.full-player.is-mini-transition .full-player__cover-frame {
+  opacity: var(--sheet-shadow-opacity, 0);
+  will-change: opacity;
+}
+
 .full-player.is-mini-transition :is(
   .full-player__collapse,
-  .full-player__now-playing-area,
   .full-player__queue-panel,
   .full-player__transcript-panel,
   .full-player__playback,
   .full-player__controls,
   .full-player__utility-row
 ) {
+  opacity: var(--sheet-content-opacity, 0);
+}
+
+.full-player.is-mini-transition .full-player__status {
   opacity: var(--sheet-content-opacity, 0);
 }
 
@@ -568,7 +576,7 @@ body.player-dragging .full-player__collapse {
   white-space: nowrap;
 }
 
-.full-player__cover {
+.full-player__cover-frame {
   display: block;
   width: auto;
   height: 100%;
@@ -579,20 +587,31 @@ body.player-dragging .full-player__collapse {
   aspect-ratio: 1;
   justify-self: center;
   align-self: center;
-  object-fit: contain;
-  background: rgba(0, 0, 0, 0.18);
   border-radius: 8px;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.42);
-  opacity: 0.94;
   transform: scale(0.92);
-  transition: transform 220ms ease, opacity 220ms ease;
+  transition: transform 220ms ease;
+}
+
+.full-player__cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: rgba(0, 0, 0, 0.18);
+  border-radius: inherit;
+  opacity: 0.94;
+  transition: opacity 220ms ease;
+}
+
+.full-player.is-playback-active .full-player__cover-frame {
+  max-width: min(390px, 100%, 52vh);
+  max-height: min(100%, 52vh, 390px);
+  transform: scale(1);
 }
 
 .full-player.is-playback-active .full-player__cover {
-  max-width: min(390px, 100%, 52vh);
-  max-height: min(100%, 52vh, 390px);
   opacity: 1;
-  transform: scale(1);
 }
 
 .full-player__copy {
@@ -1312,7 +1331,7 @@ body.player-expanded {
     justify-items: end;
   }
 
-  .full-player .full-player__cover {
+  .full-player .full-player__cover-frame {
     width: min(100%, 430px, 36vw);
     height: auto;
     max-width: none;
@@ -1320,7 +1339,7 @@ body.player-expanded {
     justify-self: end;
   }
 
-  .full-player.is-playback-active .full-player__cover {
+  .full-player.is-playback-active .full-player__cover-frame {
     width: min(100%, 460px, 38vw);
     max-width: none;
     max-height: min(460px, 38vw, 82dvh);

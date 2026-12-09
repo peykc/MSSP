@@ -1,4 +1,4 @@
-import { renderCollectionGlyphSvg } from "./collectionGlyphs.js";
+import { renderCollectionGlyphSvg } from "./collectionGlyphs.js?v=hours-reel";
 
 const SECTION_ORDER = ["old", "paytch", "new"];
 const HOURS_METRIC = Object.freeze({

@@ -1,4 +1,4 @@
-import { renderCalCellGlyph, renderCollectionGlyphSvg } from "./collectionGlyphs.js";
+import { renderCalCellGlyph, renderCollectionGlyphSvg } from "./collectionGlyphs.js?v=hours-reel";
 
 const WEEKDAY_INITIALS = ["S", "M", "T", "W", "T", "F", "S"];
 const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];

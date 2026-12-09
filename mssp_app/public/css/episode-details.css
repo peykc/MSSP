@@ -60,12 +60,6 @@
   }
 }
 
-.panel-top h2 {
-  margin-bottom: 8px;
-  font-size: clamp(1.55rem, 3vw, 2.8rem);
-  line-height: 1;
-}
-
 .hero-details {
   grid-row: 4;
   display: grid;

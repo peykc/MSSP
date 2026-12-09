@@ -1,13 +1,19 @@
 import { formatCount, formatDateRange } from "./utils.js";
-import { renderCollectionCardGlyph, renderCollectionGlyphSvg } from "./collectionGlyphs.js";
+import { renderCollectionGlyphSvg } from "./collectionGlyphs.js?v=hours-reel";
+import { createPitchCounter } from "./community/pitchCounter.js?v=pitch-d";
 
 const COLLECTION_ORDER = ["old", "paytch", "new"];
-const COLLECTION_NUMERALS = { old: "I", paytch: "II", new: "III" };
 const COLLECTION_GLYPH_VIEWBOXES = {
-  old: "7 2 17 16",
   paytch: "11.5 3.5 13 13",
-  new: "12 2 17 16",
 };
+const COLLECTION_LETTERS = { old: "OT", new: "NT" };
+
+function renderSummaryGlyph(kind, className) {
+  if (COLLECTION_LETTERS[kind]) {
+    return `<span class="${className}--letters" aria-hidden="true">${COLLECTION_LETTERS[kind]}</span>`;
+  }
+  return renderCollectionGlyphSvg(kind, className, COLLECTION_GLYPH_VIEWBOXES[kind]);
+}
 const COLLECTION_ACCENTS = {
   old: "#8da1b8",
   paytch: "#f96854",
@@ -130,10 +136,32 @@ export function createCollectionsView({
   onOpenCollection,
   onOpenFavorites,
 }) {
+  let hoursMarkup = "";
+  let hoursCounters = [];
+  let hasAnimatedHours = false;
+
+  function mountHoursLegend({ animate = false } = {}) {
+    hoursCounters.forEach((counter) => counter.destroy());
+    hoursCounters = [];
+
+    const hoursSummary = dom.launchMetrics.querySelector("#hoursSummary");
+    hoursSummary?.querySelectorAll("[data-hours-count]").forEach((root) => {
+      const counter = createPitchCounter(root);
+      if (animate) counter.setValue(0, { animate: false });
+      counter.setValue(Number(root.dataset.hoursCount), { animate });
+      hoursCounters.push(counter);
+    });
+    hoursSummary?.querySelectorAll(".explore-total__legend > button").forEach((button) => {
+      button.addEventListener("click", () => {
+        const revealed = button.classList.toggle("is-revealed");
+        button.setAttribute("aria-pressed", String(revealed));
+      });
+    });
+  }
+
   function renderCollections() {
     dom.launchHero.innerHTML = "";
     dom.exploreGrid.innerHTML = "";
-    dom.hoursSummary.innerHTML = "";
     dom.collectionGrid.innerHTML = "";
 
     renderHero();
@@ -147,27 +175,24 @@ export function createCollectionsView({
       button.className = "collection-card";
       button.type = "button";
       button.style.setProperty("--accent", collection.accent);
+      const startYear = collection.startDate?.slice(0, 4);
+      const endYear = collection.endDate?.slice(0, 4);
+      const yearRange = startYear && endYear
+        ? (startYear === endYear ? startYear : `${startYear}–${endYear}`)
+        : "";
       button.innerHTML = `
         <span class="collection-card__art">
           <img class="collection-card__cover" src="${collection.coverUrl}" alt="" decoding="async" loading="lazy" width="768" height="768">
         </span>
-        <span class="collection-card__relic">
-          <span class="collection-card__seal" aria-hidden="true">
-            <span class="collection-card__seal-arm">
-              <span class="collection-card__seal-line"></span>
-              <span class="collection-card__seal-tip"></span>
-            </span>
-            <span class="collection-card__numeral">${COLLECTION_NUMERALS[id] || ""}</span>
-            <span class="collection-card__seal-arm">
-              <span class="collection-card__seal-tip"></span>
-              <span class="collection-card__seal-line"></span>
+        <span class="collection-card__info">
+          <span class="collection-card__heading">
+            <span class="collection-card__title">${collection.name}</span>
+            <span class="collection-card__glyph-frame" aria-hidden="true">
+              ${renderSummaryGlyph(id, "collection-card__glyph")}
             </span>
           </span>
-          <span class="collection-card__copy">
-            <h2>${collection.name}</h2>
-            <p>${formatCount(collection.count)}</p>
-          </span>
-          ${renderCollectionCardGlyph(id)}
+          <span class="collection-card__count">${formatCount(collection.count)}</span>
+          ${yearRange ? `<span class="collection-card__years">${yearRange}</span>` : ""}
         </span>
       `;
       button.addEventListener("click", () => onOpenCollection(collection.id));
@@ -177,6 +202,7 @@ export function createCollectionsView({
 
   function renderHero() {
     dom.launchHero.innerHTML = "";
+    dom.launchMetrics.replaceChildren();
     const anthology = state.collections.find((item) => item.id === "anthology");
     if (!anthology) return;
 
@@ -197,35 +223,38 @@ export function createCollectionsView({
     hero.style.setProperty("--accent", anthology.accent);
     hero.style.setProperty("--public-share", `${publicShare}%`);
     hero.style.setProperty("--paytch-share", `${paytchShare}%`);
+    dom.launchMetrics.style.setProperty("--public-share", `${publicShare}%`);
+    dom.launchMetrics.style.setProperty("--paytch-share", `${paytchShare}%`);
     hero.innerHTML = `
       <article class="collection-hero">
         <div class="collection-hero__art">
-        <img class="collection-hero__cover" src="${anthology.coverUrl}" alt="Matt and Shane's Secret Podcast" decoding="async" fetchpriority="high" width="1536" height="960">
-        <span class="collection-hero__fade" aria-hidden="true"></span>
-      </div>
-      <div class="collection-hero__date">
-        <img class="collection-hero__cross collection-hero__cross--date" src="./assets/icons/hero-cross.svg" alt="">
-        <div class="collection-hero__rule" aria-hidden="true">
-          <span class="collection-card__seal-arm">
-            <span class="collection-card__seal-line"></span>
-            <span class="collection-card__seal-tip"></span>
-          </span>
-          <strong>${dateRange}</strong>
-          <span class="collection-card__seal-arm">
-            <span class="collection-card__seal-tip"></span>
-            <span class="collection-card__seal-line"></span>
-          </span>
+          <img class="collection-hero__cover" src="${anthology.coverUrl}" alt="Matt and Shane's Secret Podcast" decoding="async" fetchpriority="high" width="1536" height="960">
+          <span class="collection-hero__fade" aria-hidden="true"></span>
         </div>
-      </div>
-      <div class="collection-hero__copy">
-        <img class="collection-hero__cross collection-hero__cross--title" src="./assets/icons/hero-cross.svg" alt="">
-        <h2>${anthology.name}</h2>
-        <p class="collection-hero__description">The complete chronological archive of MSSP.</p>
-      </div>
+        <div class="collection-hero__date">
+          <img class="collection-hero__cross collection-hero__cross--date" src="./assets/icons/hero-cross.svg" alt="">
+          <div class="collection-hero__rule" aria-hidden="true">
+            <span class="collection-card__seal-arm">
+              <span class="collection-card__seal-line"></span>
+              <span class="collection-card__seal-tip"></span>
+            </span>
+            <strong>${dateRange}</strong>
+            <span class="collection-card__seal-arm">
+              <span class="collection-card__seal-tip"></span>
+              <span class="collection-card__seal-line"></span>
+            </span>
+          </div>
+        </div>
+        <div class="collection-hero__copy">
+          <img class="collection-hero__cross collection-hero__cross--title" src="./assets/icons/hero-cross.svg" alt="">
+          <h2>${anthology.name}</h2>
+        </div>
         <button class="collection-hero__open" type="button">
-          <img class="collection-hero__open-icon" src="./assets/icons/archive.svg" alt="">
-          <span>Open Archive</span>
-          <span aria-hidden="true">›</span>
+          <span class="collection-hero__open-band">
+            <img class="collection-hero__open-icon" src="./assets/icons/archive.svg" alt="">
+            <span>Open Archive</span>
+            <span aria-hidden="true">›</span>
+          </span>
         </button>
       </article>
       <section class="collection-hero__details" aria-label="Archive episode breakdown">
@@ -257,6 +286,7 @@ export function createCollectionsView({
             <strong>${paytchCount.toLocaleString()}</strong><span>paytch</span>
           </div>
         </div>
+        <div class="collection-hero__hours" id="hoursSummary">${hoursMarkup}</div>
       </section>
     `;
     hero.querySelector(".collection-hero__open").addEventListener("click", () => onOpenCollection(anthology.id));
@@ -276,7 +306,10 @@ export function createCollectionsView({
       hero.addEventListener("pointerenter", ensureHoverCover, { once: true });
       hero.addEventListener("focusin", ensureHoverCover, { once: true });
     }
+    const metrics = hero.querySelector(".collection-hero__details");
     dom.launchHero.append(hero);
+    dom.launchMetrics.append(metrics);
+    mountHoursLegend();
   }
 
   async function awaitHeroCoverDecode(timeoutMs = 400) {
@@ -311,12 +344,14 @@ export function createCollectionsView({
     const hourSegments = COLLECTION_ORDER.map((id) => {
       const collection = state.collections.find((item) => item.id === id);
       const seconds = durationByCollection[id];
+      const value = hoursReady ? Math.round(seconds / 3600) : 0;
       return {
         id,
         name: collection?.name || id,
         accent: collection?.accent || "#f8f2ec",
-        hours: hoursReady ? Math.round(seconds / 3600).toLocaleString() : "…",
-        width: hoursReady ? `${((seconds / widthDenominator) * 100).toFixed(2)}%` : "0%",
+        value,
+        hours: hoursReady ? value.toLocaleString() : "…",
+        share: hoursReady ? (seconds / widthDenominator).toFixed(6) : "1",
       };
     });
     const graphLabel = hoursReady
@@ -348,21 +383,8 @@ export function createCollectionsView({
       </button>
     `;
 
-    dom.hoursSummary.innerHTML = `
+    hoursMarkup = `
       <section class="explore-total" aria-label="Archive total length">
-        <div class="collection-hero__book-rule explore-total__rule" aria-hidden="true">
-          <span class="collection-card__seal-arm">
-            <span class="collection-card__seal-line"></span>
-            <span class="collection-card__seal-tip"></span>
-          </span>
-          <svg class="explore-total__hourglass" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M5 2.5h14M5 21.5h14M7 2.5v3.672a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2.5M17 21.5v-3.672a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V21.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <span class="collection-card__seal-arm">
-            <span class="collection-card__seal-tip"></span>
-            <span class="collection-card__seal-line"></span>
-          </span>
-        </div>
         <div class="collection-hero__total">
           <strong>${totalHours}</strong><span>total hours</span>
         </div>
@@ -371,29 +393,41 @@ export function createCollectionsView({
             <span
               class="explore-total__segment"
               data-section="${segment.id}"
-              style="--segment-width: ${segment.width}; --accent: ${segment.accent}"
+              style="--segment-share: ${segment.share}; --accent: ${segment.accent}"
             ></span>
           `).join("")}
         </div>
         <div class="collection-hero__legend explore-total__legend" aria-label="Hours by collection">
           ${hourSegments.map((segment) => `
-            <div
+            <button
+              type="button"
               data-section="${segment.id}"
-              style="--segment-width: ${segment.width}; --accent: ${segment.accent}"
+              style="--segment-share: ${segment.share}; --accent: ${segment.accent}"
+              aria-label="${segment.name}: ${segment.hours} hours. Toggle collection symbol"
+              aria-pressed="false"
+              ${hoursReady ? "" : "disabled"}
             >
-              <span class="explore-total__legend-core">
-                ${renderCollectionGlyphSvg(
-                  segment.id,
-                  "explore-total__glyph",
-                  COLLECTION_GLYPH_VIEWBOXES[segment.id],
-                )}
-                <strong>${segment.hours}</strong>
+              <span class="explore-total__reel-window" aria-hidden="true">
+                <span class="explore-total__reel">
+                  <span class="explore-total__face">
+                    ${hoursReady
+                      ? `<span class="pitch-counter explore-total__count" data-hours-count="${segment.value}"></span>`
+                      : `<span class="explore-total__loading">…</span>`}
+                  </span>
+                  <span class="explore-total__face">
+                    ${renderSummaryGlyph(segment.id, "explore-total__glyph")}
+                  </span>
+                </span>
               </span>
-            </div>
+            </button>
           `).join("")}
         </div>
       </section>
     `;
+    const hoursSummary = dom.launchMetrics.querySelector("#hoursSummary");
+    if (hoursSummary) hoursSummary.innerHTML = hoursMarkup;
+    mountHoursLegend({ animate: hoursReady && !hasAnimatedHours });
+    if (hoursReady) hasAnimatedHours = true;
 
     if (!hoursReady) return;
 

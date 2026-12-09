@@ -62,7 +62,7 @@ export function createPatreonRssModal({ dom, patreonSources, getEpisodes, onSour
     dragTranslate = clampValue(translate, 0, height);
     const progress = height > 0 ? 1 - (dragTranslate / height) : 0;
     dom.patreonRssDialog.style.transform = `translateY(${dragTranslate}px)`;
-    dom.patreonRssModal.style.opacity = String(clampValue(progress, 0, 1));
+    dom.patreonRssModal.style.setProperty("--patreon-rss-backdrop-opacity", String(progress));
   }
 
   function startDragVisuals() {
@@ -77,7 +77,7 @@ export function createPatreonRssModal({ dom, patreonSources, getEpisodes, onSour
     dom.patreonRssModal.classList.remove("is-dragging");
     document.body.classList.remove("patreon-rss-dragging");
     dom.patreonRssDialog.style.transform = "";
-    dom.patreonRssModal.style.opacity = "";
+    dom.patreonRssModal.style.removeProperty("--patreon-rss-backdrop-opacity");
   }
 
   function setGuideMode(mode, { focus = false } = {}) {
@@ -234,7 +234,7 @@ export function createPatreonRssModal({ dom, patreonSources, getEpisodes, onSour
     dom.patreonRssModal.classList.add("is-leaving");
     requestAnimationFrame(() => {
       dom.patreonRssDialog.style.transform = "";
-      dom.patreonRssModal.style.opacity = "";
+      dom.patreonRssModal.style.removeProperty("--patreon-rss-backdrop-opacity");
     });
     closeTransitionEnd = (event) => {
       if (event.target !== dom.patreonRssDialog || event.propertyName !== "transform") return;

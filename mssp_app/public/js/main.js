@@ -1,5 +1,5 @@
-import { createArchiveStatsView } from "./archiveStats.js";
-import { createCollectionsView } from "./collectionsView.js?v=splash-ready-a";
+import { createArchiveStatsView } from "./archiveStats.js?v=hours-reel";
+import { createCollectionsView } from "./collectionsView.js?v=glyph-letter-size";
 import { getCommunityClientId } from "./community/communityIdentity.js";
 import { createCommunityPresence } from "./community/communityPresence.js?v=poll-cut-a";
 import { createCommunitySignals, formatCommunityCount } from "./community/communitySignals.js?v=peaks-overlay";
@@ -9,7 +9,7 @@ import {
   createSecretTapGesture,
 } from "./community/presencePeaksChart.js?v=peaks-day-tally";
 import { createViewProgress } from "./community/viewProgress.js";
-import { dom } from "./dom.js?v=mini-player-grow";
+import { dom } from "./dom.js?v=browse-metrics";
 import { createEpisodeDetails } from "./episodeDetails.js?v=poll-cut-a";
 import { createEpisodeList } from "./episodeList.js?v=share-short-a";
 import {
@@ -25,10 +25,10 @@ import { createFavoritesStore } from "./favoritesStore.js";
 import { createLibraryView } from "./libraryView.js?v=mini-scroll-a";
 import { createAudioController } from "./player/audioController.js?v=lock-play-resume";
 import { createMediaSessionController } from "./player/mediaSessionController.js?v=lock-play-b";
-import { createPatreonRssModal } from "./patreonRssModal.js?v=splash-ready-a";
+import { createPatreonRssModal } from "./patreonRssModal.js?v=patreon-rss-sheet";
 import { createPlaybackProgressStore } from "./player/playbackProgressStore.js";
 import { createPlayerState, PLAYBACK_STATUSES } from "./player/playerState.js";
-import { createPlayerView } from "./player/playerView.js?v=mini-player-reverse-morph";
+import { createPlayerView } from "./player/playerView.js?v=matched-close";
 import { getSourceStatus, SOURCE_STATUSES } from "./player/sourceStatus.js";
 import { createA2hsModal, initAddToHomeScreen } from "./a2hsModal.js?v=splash-ready-a";
 import { registerServiceWorker, initLaunchPullToRefresh, initPwaUpdates } from "./pwa.js?v=splash-failsafe-a";
@@ -515,7 +515,7 @@ async function init() {
     return createCalendarModal({ dom });
   });
   const fullCalendarModal = createLazyOpenProxy(async () => {
-    const { createFullCalendarModal } = await import("./fullCalendarModal.js?v=scroll-bottom-b");
+    const { createFullCalendarModal } = await import("./fullCalendarModal.js?v=hours-reel");
     return createFullCalendarModal({
       dom,
       onSelectEpisode: (episode) => {

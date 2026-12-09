@@ -83,6 +83,7 @@ body.launch-loading .launch {
 .launch__content,
 .launch__explore,
 .launch__browse,
+.launch__metrics,
 .launch__archive {
   min-width: 0;
 }
@@ -379,7 +380,17 @@ p {
   background: transparent;
 }
 
+.launch__metrics {
+  --card-rule: rgba(255, 255, 255, 0.22);
+}
+
+.launch__metrics .collection-card__seal-tip {
+  background: transparent;
+}
+
 .collection-hero {
+  position: relative;
+  isolation: isolate;
   display: block;
   min-width: 0;
   overflow: hidden;
@@ -416,9 +427,7 @@ p {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .collection-hero__art:hover .collection-hero__cover--hover,
-  .collection-hero:has(.collection-hero__open:hover) .collection-hero__cover--hover,
-  .collection-hero:has(.collection-hero__open:focus-visible) .collection-hero__cover--hover {
+  .collection-hero:has(.collection-hero__open:is(:hover, :focus-visible)) .collection-hero__cover--hover {
     opacity: 1;
   }
 }
@@ -486,26 +495,11 @@ p {
   letter-spacing: 0.01em;
 }
 
-.collection-hero__description {
-  margin: 8px 0 0;
-  color: #9b978f;
-  font-family: "Spectral", serif;
-  font-size: 17px;
-  font-style: italic;
-  font-weight: 400;
-  line-height: 1.35;
-  text-align: center;
-}
-
 .collection-hero__open {
-  display: flex;
-  box-sizing: border-box;
+  display: block;
   width: calc(100% + 32px);
-  align-items: center;
-  justify-content: flex-start;
-  gap: 14px;
-  margin: 22px -16px 0;
-  padding: 18px 20px;
+  margin: 18px -16px 0;
+  padding: 0;
   color: #1c1a17;
   font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   font-size: 19px;
@@ -513,27 +507,47 @@ p {
   text-align: left;
   text-transform: uppercase;
   cursor: pointer;
-  background: linear-gradient(180deg, #e3dac9, #e3d3bb);
+  background: transparent;
   border: 0;
   border-radius: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Let the existing button receive clicks across the whole card. */
+.collection-hero__open::after {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  content: "";
+}
+
+.collection-hero__open-band {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 20px;
+  background: linear-gradient(180deg, #e3dac9, #e3d3bb);
+  border-radius: inherit;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.55),
     inset 0 1px 0 rgba(0, 0, 0, 0.08);
   transition: filter 180ms ease, transform 180ms ease;
 }
 
-.collection-hero__open:hover,
-.collection-hero__open:focus-visible {
+.collection-hero__open:is(:hover, :focus-visible) .collection-hero__open-band {
   filter: brightness(1.03);
-  outline: none;
 }
 
 .collection-hero__open:focus-visible {
+  outline: none;
+}
+
+.collection-hero:has(.collection-hero__open:focus-visible) {
   outline: 2px solid #ebce86;
   outline-offset: 3px;
 }
 
-.collection-hero__open > span:last-child {
+.collection-hero__open-band > span:last-child {
   margin-left: auto;
   display: inline-flex;
   align-items: center;
@@ -647,8 +661,8 @@ p {
 
 .collection-hero__legend-paytch-logo {
   display: block;
-  width: 11px;
-  height: 11px;
+  width: 9px;
+  height: 9px;
   flex: 0 0 auto;
   color: var(--paytch);
 }
@@ -677,6 +691,12 @@ p {
 
 .collection-hero__legend-paytch strong {
   color: var(--paytch);
+}
+
+.collection-hero__hours {
+  margin-top: 20px;
+  padding-top: 17px;
+  border-top: 1px solid rgba(227, 217, 195, 0.16);
 }
 
 @media (min-width: 900px) {
@@ -738,11 +758,13 @@ p {
     width: 100%;
     margin: 0;
     border-radius: 10px;
+  }
+
+  .collection-hero__open-band {
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 16px 34px -16px rgba(0, 0, 0, 0.6);
   }
 
-  .collection-hero__open:hover,
-  .collection-hero__open:focus-visible {
+  .collection-hero__open:is(:hover, :focus-visible) .collection-hero__open-band {
     transform: translateY(-1px);
   }
 }
@@ -857,39 +879,77 @@ p {
 }
 
 .explore-total {
-  grid-column: 1 / -1;
   min-width: 0;
-  padding: 14px 16px 16px;
   color: #f0ebe3;
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-}
-
-.explore-total__rule {
-  --card-rule: rgba(255, 255, 255, 0.18);
-  margin-bottom: 5px;
-}
-
-.explore-total__rule .collection-card__seal-tip {
-  background: transparent;
 }
 
 .explore-total__segment,
-.explore-total__legend > div {
-  flex: 0 0 var(--segment-width);
+.explore-total__legend > button {
+  flex: var(--segment-share) 1 0;
 }
 
-.explore-total__legend > div {
-  gap: 3px;
-}
-
-.explore-total__legend-core {
+.explore-total__legend > button {
   display: flex;
   align-items: center;
-  gap: 2px;
-  flex: 0 0 auto;
+  justify-content: center;
+  min-width: 0;
+  padding: 0;
+  color: var(--accent);
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+  font-size: clamp(17px, 2vw, 19px);
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+}
+
+.explore-total__legend > button span {
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.explore-total__legend > button:is(:hover, :focus-visible) {
+  filter: brightness(1.15);
+}
+
+.explore-total__legend > button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
+.explore-total__reel-window {
+  display: block;
+  height: 1em;
+  overflow: hidden;
+}
+
+.explore-total__reel {
+  display: flex;
+  flex-direction: column;
+  transform: translateY(0);
+  transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.explore-total__legend > button.is-revealed .explore-total__reel {
+  transform: translateY(-1em);
+}
+
+.explore-total__face {
+  display: flex;
+  flex: 0 0 1em;
+  align-items: center;
+  justify-content: center;
+  height: 1em;
+}
+
+.explore-total__count {
+  color: inherit;
 }
 
 .explore-total__segment {
@@ -898,14 +958,30 @@ p {
 
 .explore-total__glyph {
   display: block;
-  width: 13px;
-  height: 14px;
+  width: 22px;
+  height: 18px;
   flex: 0 0 auto;
   color: var(--accent);
 }
 
-.explore-total__legend > div strong {
+.explore-total__glyph[data-kind="paytch"] {
+  width: 15px;
+  height: 15px;
+}
+
+.explore-total__legend > button .explore-total__glyph--letters {
+  display: block;
   color: var(--accent);
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .explore-total__reel {
+    transition: none;
+  }
 }
 
 .explore-button {
@@ -1761,112 +1837,44 @@ p {
   }
 }
 
+
 .collection-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(14px, 2vw, 22px);
-  padding-bottom: 11px;
+  gap: clamp(12px, 2vw, 24px);
 }
 
 .collection-card {
-  --card-border: color-mix(in srgb, var(--accent) 62%, rgba(255, 255, 255, 0.16));
-  --card-outline: var(--card-border);
-  --glyph-center: 50%;
-  --glyph-gap-half: 19px;
-  --card-rule: color-mix(in srgb, var(--accent) 48%, rgba(255, 255, 255, 0.12));
-  --card-ink: color-mix(in srgb, var(--accent) 34%, var(--text));
-  --card-muted: color-mix(in srgb, var(--accent) 18%, var(--muted));
   position: relative;
-  display: grid;
-  grid-template-columns: minmax(110px, 42%) minmax(0, 1fr);
-  min-width: 0;
-  min-height: 150px;
-  overflow: visible;
-  gap: 0;
+  display: flex;
+  flex-direction: column;
   align-items: stretch;
+  min-width: 0;
   padding: 0;
-  color: var(--card-ink);
-  text-align: center;
+  color: var(--text);
+  text-align: left;
   cursor: pointer;
-  background: color-mix(in srgb, var(--accent) 8%, #121110);
-  border: 1px solid transparent;
+  background: transparent;
+  border: 0;
   border-radius: 10px;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.04),
-    0 24px 70px rgba(0, 0, 0, 0.28);
-  transition:
-    transform 180ms ease,
-    border-color 180ms ease,
-    box-shadow 180ms ease,
-    filter 220ms ease;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.collection-card::before,
-.collection-card::after {
-  position: absolute;
-  inset: -1px;
-  z-index: 1;
-  border: 1px solid var(--card-outline);
-  border-radius: inherit;
-  content: "";
-  pointer-events: none;
-}
-
-.collection-card::before {
-  clip-path: inset(0 0 10px);
-}
-
-.collection-card::after {
-  clip-path: inset(calc(100% - 10px) 0 0);
-  -webkit-mask-image: linear-gradient(
-    90deg,
-    #000 0 calc(var(--glyph-center) - var(--glyph-gap-half)),
-    transparent calc(var(--glyph-center) - var(--glyph-gap-half)) calc(var(--glyph-center) + var(--glyph-gap-half)),
-    #000 calc(var(--glyph-center) + var(--glyph-gap-half)) 100%
-  );
-  mask-image: linear-gradient(
-    90deg,
-    #000 0 calc(var(--glyph-center) - var(--glyph-gap-half)),
-    transparent calc(var(--glyph-center) - var(--glyph-gap-half)) calc(var(--glyph-center) + var(--glyph-gap-half)),
-    #000 calc(var(--glyph-center) + var(--glyph-gap-half)) 100%
-  );
-}
-
-.collection-card:hover,
 .collection-card:focus-visible {
-  transform: translateY(-3px);
-  --card-outline: color-mix(in srgb, var(--accent) 78%, rgba(255, 255, 255, 0.28));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 28px 78px rgba(0, 0, 0, 0.34);
-  outline: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .collection-card {
-    filter: grayscale(1) saturate(0.18) brightness(0.88);
-  }
-
-  .collection-card:hover,
-  .collection-card:focus-visible {
-    filter: grayscale(0) saturate(1) brightness(1);
-  }
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
 }
 
 .collection-card__art {
-  position: relative;
   display: block;
   width: 100%;
-  min-width: 0;
   overflow: hidden;
   aspect-ratio: 1;
-  border-right: 1px solid color-mix(in srgb, var(--accent) 24%, rgba(0, 0, 0, 0.45));
-  border-radius: 9px 0 0 9px;
+  background: #211f1d;
+  border-radius: clamp(8px, 1.2vw, 14px);
 }
 
 .collection-card__cover {
-  position: absolute;
-  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -1874,22 +1882,115 @@ p {
   object-position: center;
 }
 
-.collection-card__relic {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(8px, 1.4vw, 12px);
+.collection-card__info {
+  display: grid;
+  gap: 2px;
   min-width: 0;
-  min-height: 0;
-  padding: clamp(10px, 1.6vw, 14px) clamp(10px, 1.8vw, 16px);
-  background:
-    radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.05), transparent 58%),
-    linear-gradient(180deg, rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.48)),
-    color-mix(in srgb, var(--accent) 11%, #100f0e);
-  border-radius: 0 9px 9px 0;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  padding-top: 9px;
+}
+
+.collection-card__heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  padding-right: 6px;
+}
+
+.collection-card__title {
+  display: -webkit-box;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+  font-size: clamp(17px, 1.75vw, 22px);
+  font-weight: 600;
+  line-height: 1.12;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.collection-card__years,
+.collection-card__count {
+  display: block;
+  overflow: hidden;
+  color: var(--muted);
+  font-family: "Spectral", serif;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.collection-card__years {
+  font-size: 15px;
+}
+
+.collection-card__count {
+  font-size: 13px;
+}
+
+.collection-card__glyph-frame {
+  display: grid;
+  flex: 0 0 24px;
+  place-items: center;
+  width: 24px;
+  height: 20px;
+  margin-top: 1px;
+  color: #c0bbb5;
+  transition: color 180ms ease;
+}
+
+.collection-card__glyph {
+  display: block;
+  width: 17px;
+  height: 16px;
+  color: inherit;
+}
+
+.collection-card__glyph[data-kind="paytch"] {
+  width: 13px;
+  height: 13px;
+}
+
+.collection-card__glyph--letters {
+  display: block;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .collection-card__cover {
+    filter: grayscale(1) saturate(0.18) brightness(0.88);
+    transition: filter 220ms ease, transform 220ms ease;
+  }
+
+  .collection-card:is(:hover, :focus-visible) .collection-card__cover {
+    filter: grayscale(0) saturate(1) brightness(1);
+    transform: scale(1.015);
+  }
+
+  .collection-card:is(:hover, :focus-visible) .collection-card__glyph-frame {
+    color: var(--accent);
+  }
+
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .collection-card__glyph-frame {
+    color: var(--accent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collection-card__cover,
+  .collection-card__glyph-frame {
+    transition: none;
+  }
 }
 
 .collection-card__seal {
@@ -1930,107 +2031,6 @@ p {
   transform: rotate(45deg);
 }
 
-.collection-card__numeral {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  width: 1.65rem;
-  height: 1.65rem;
-  padding-top: 0.06em;
-  color: var(--card-ink);
-  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
-  font-size: 0.74rem;
-  font-weight: 600;
-  line-height: 1;
-  border: 1px solid var(--card-rule);
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--accent) 14%, rgba(0, 0, 0, 0.42));
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.05),
-    0 0 0 1px rgba(0, 0, 0, 0.22);
-}
-
-.collection-card__copy {
-  display: grid;
-  flex: 1;
-  gap: 4px;
-  align-content: center;
-  min-width: 0;
-  width: 100%;
-}
-
-.collection-card h2 {
-  display: -webkit-box;
-  margin: 0;
-  overflow: hidden;
-  color: var(--card-ink);
-  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
-  font-size: clamp(0.92rem, 1.45vw, 1.18rem);
-  font-weight: 700;
-  line-height: 1.08;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.collection-card p {
-  margin: 0;
-  overflow: hidden;
-  color: var(--card-muted);
-  font-family: "Spectral", serif;
-  font-size: clamp(0.62rem, 1vw, 0.72rem);
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.collection-card__glyph-frame {
-  position: absolute;
-  bottom: 0;
-  left: var(--glyph-center);
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 20px;
-  background: transparent;
-  transform: translate(-50%, 50%);
-  pointer-events: none;
-}
-
-.collection-card__glyph {
-  display: block;
-  width: 32px;
-  height: 18px;
-  color: color-mix(in srgb, var(--accent) 52%, rgba(255, 255, 255, 0.42));
-  opacity: 0.88;
-}
-
-@media (min-width: 761px) {
-  .collection-card {
-    --glyph-center: calc(50% + max(55px, 21%));
-    grid-template-columns: minmax(110px, 42%) minmax(0, 1fr);
-    grid-template-rows: none;
-    min-height: 150px;
-    text-align: center;
-  }
-
-  .collection-card__art {
-    border-radius: 9px 0 0 9px;
-    border-right: 1px solid color-mix(in srgb, var(--accent) 24%, rgba(0, 0, 0, 0.45));
-    border-bottom: 0;
-  }
-
-  .collection-card__relic {
-    justify-content: space-between;
-    padding-block: clamp(12px, 1.8vw, 16px);
-  }
-}
 
 @media (max-width: 760px) {
   .launch__heading h1 {
@@ -2047,60 +2047,42 @@ p {
     gap: 10px;
   }
 
-  .collection-card {
-    --glyph-gap-half: 16px;
-    grid-template-columns: 1fr;
-    grid-template-rows: auto minmax(0, 1fr);
-    min-height: 0;
-    border-radius: 9px;
+  .collection-card__info {
+    padding-top: 7px;
   }
 
-  .collection-card__art {
-    width: 100%;
-    max-width: none;
-    border-radius: 9px 9px 0 0;
-    border-right: 0;
-    border-bottom: 1px solid color-mix(in srgb, var(--accent) 24%, rgba(0, 0, 0, 0.45));
+  .collection-card__heading {
+    gap: 3px;
+    padding-right: 2px;
   }
 
-  .collection-card__relic {
-    flex: 1;
-    justify-content: space-between;
-    gap: clamp(6px, 2.2vw, 10px);
-    min-height: clamp(92px, 24vw, 118px);
-    padding: clamp(8px, 2.8vw, 12px) clamp(8px, 2.4vw, 10px) clamp(10px, 3vw, 12px);
-    border-radius: 0 0 9px 9px;
+  .collection-card__title {
+    font-size: clamp(13px, 3.2vw, 16px);
   }
 
-  .collection-card__seal {
-    gap: 6px;
+  .collection-card__years {
+    font-size: clamp(11px, 2.7vw, 13px);
   }
 
-  .collection-card__numeral {
-    width: 1.35rem;
-    height: 1.35rem;
-    font-size: 0.62rem;
-    padding-top: 0.05em;
-  }
-
-  .collection-card h2 {
-    font-size: clamp(0.68rem, 2.8vw, 0.88rem);
-    letter-spacing: 0.06em;
-  }
-
-  .collection-card p {
-    font-size: clamp(0.54rem, 2.2vw, 0.64rem);
-    letter-spacing: 0.1em;
+  .collection-card__count {
+    font-size: clamp(10px, 2.5vw, 12px);
   }
 
   .collection-card__glyph-frame {
-    width: 32px;
-    height: 18px;
+    flex-basis: 24px;
+    width: 24px;
+    height: 17px;
   }
 
   .collection-card__glyph {
-    width: 28px;
-    height: 16px;
+    width: 14px;
+    height: 13px;
+  }
+}
+
+@media (max-width: 350px) {
+  .collection-card__title {
+    font-size: 12px;
   }
 }
 
@@ -2126,11 +2108,14 @@ p {
   }
 
   .collection-hero__open {
-    gap: 10px;
     width: calc(100% + 24px);
     margin-inline: -12px;
-    padding-inline: 15px;
     font-size: 16px;
+  }
+
+  .collection-hero__open-band {
+    gap: 10px;
+    padding-inline: 15px;
   }
 
   .collection-hero__legend > div {
@@ -2146,47 +2131,10 @@ p {
     letter-spacing: 0.12em;
   }
 
-  .collection-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
 }
 
 @media (hover: none) and (pointer: coarse) {
   .collection-hero__cover--hover {
     opacity: 1;
-  }
-
-  .collection-card {
-    --card-border: rgba(255, 255, 255, 0.16);
-    --card-rule: color-mix(in srgb, var(--accent) 72%, rgba(255, 255, 255, 0.18));
-    --card-ink: var(--text);
-    --card-muted: var(--muted);
-    background: #121110;
-    filter: none;
-  }
-
-  .collection-card:hover,
-  .collection-card:focus-visible {
-    --card-outline: rgba(255, 255, 255, 0.28);
-  }
-
-  .collection-card__art {
-    border-color: rgba(255, 255, 255, 0.12);
-  }
-
-  .collection-card__relic {
-    background:
-      radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.05), transparent 58%),
-      linear-gradient(180deg, rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.48)),
-      #100f0e;
-  }
-
-  .collection-card__numeral {
-    color: color-mix(in srgb, var(--accent) 82%, var(--text));
-    background: rgba(0, 0, 0, 0.42);
-  }
-
-  .collection-card__seal-tip {
-    background: rgba(0, 0, 0, 0.4);
   }
 }
