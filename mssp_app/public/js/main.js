@@ -11,7 +11,7 @@ import {
 import { createViewProgress } from "./community/viewProgress.js";
 import { dom } from "./dom.js?v=browse-metrics";
 import { createEpisodeDetails } from "./episodeDetails.js?v=episode-type-label";
-import { createEpisodeList } from "./episodeList.js?v=archive-minutes-views";
+import { createEpisodeList } from "./episodeList.js?v=sheet-drag-perf";
 import {
   EPISODE_SHARE_PARAM,
   EPISODE_SHARE_SHORT_PARAM,
@@ -28,7 +28,7 @@ import { createMediaSessionController } from "./player/mediaSessionController.js
 import { createPatreonRssModal } from "./patreonRssModal.js?v=patreon-rss-sheet";
 import { createPlaybackProgressStore } from "./player/playbackProgressStore.js";
 import { createPlayerState, PLAYBACK_STATUSES } from "./player/playerState.js";
-import { createPlayerView } from "./player/playerView.js?v=queue-menu";
+import { createPlayerView } from "./player/playerView.js?v=sheet-drag-perf";
 import { getSourceStatus, SOURCE_STATUSES } from "./player/sourceStatus.js";
 import { createA2hsModal, initAddToHomeScreen } from "./a2hsModal.js?v=splash-ready-a";
 import { registerServiceWorker, initLaunchPullToRefresh, initPwaUpdates } from "./pwa.js?v=touch-refresh-speed-floor";
@@ -562,7 +562,7 @@ async function init() {
     onSourcesChanged: refreshPrivateSources,
   });
 
-  dom.episodeList.addEventListener("scroll", episodeList.renderVisibleRows, { passive: true });
+  dom.episodeList.addEventListener("scroll", episodeList.handleScroll, { passive: true });
   window.addEventListener("resize", () => {
     episodeList.renderVisibleRows();
     episodeDetails.updateHeroCoverSize();

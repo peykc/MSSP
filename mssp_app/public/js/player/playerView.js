@@ -65,6 +65,7 @@ export function createPlayerView({
   let isDragging = false;
   let gesture = null;
   let dragTranslate = 0;
+  let dragFrame = null;
   let sheetAnimation = null;
   let sheetProgress = null;
   let sheetShadowOpacity = null;
@@ -1192,8 +1193,8 @@ export function createPlayerView({
     if (!sheetStart || !sheetArtStart || !sheetArtEnd) return;
     const remaining = 1 - amount;
     const top = sheetStart.top * remaining;
-    const right = (window.innerWidth - sheetStart.right) * remaining;
-    const bottom = (window.innerHeight - sheetStart.bottom) * remaining;
+    const right = sheetStart.right * remaining;
+    const bottom = sheetStart.bottom * remaining;
     const left = sheetStart.left * remaining;
     const topRadius = 20 - 4 * amount;
     const bottomRadius = 20 * remaining;
@@ -1232,9 +1233,16 @@ export function createPlayerView({
 
   function prepareSheetTransition() {
     if (dom.fullPlayer.classList.contains("is-mini-transition")) return;
-    sheetStart = dom.miniPlayer.getBoundingClientRect();
+    const bounds = dom.miniPlayer.getBoundingClientRect();
+    sheetStart = {
+      top: bounds.top,
+      right: window.innerWidth - bounds.right,
+      bottom: window.innerHeight - bounds.bottom,
+      left: bounds.left,
+    };
     sheetArtStart = dom.miniPlayerCover.getBoundingClientRect();
     dom.miniPlayer.classList.add("is-sheet-transition");
+    dom.playerBackdrop.classList.add("is-sheet-transition");
     dom.miniPlayer.appendChild(dom.fullPlayer);
     dom.fullPlayer.classList.add("is-mini-transition");
     sheetArtEnd = measureExpandedCover();
@@ -1286,6 +1294,7 @@ export function createPlayerView({
     dom.miniPlayer.inert = isExpanded;
     dom.playerSheetGap.hidden = true;
     dom.playerSheetGap.style.removeProperty("opacity");
+    dom.playerBackdrop.classList.remove("is-sheet-transition");
     dom.playerBackdrop.style.removeProperty("opacity");
     document.body.classList.remove("player-sheet-revealing");
     void dom.fullPlayer.offsetWidth;
@@ -1318,9 +1327,9 @@ export function createPlayerView({
     sheetAnimation = requestAnimationFrame(step);
   }
 
-  function setSheetTranslate(translate) {
-    const height = gesture?.height || window.innerHeight;
-    dragTranslate = clampValue(translate, 0, height);
+  function renderDragPosition() {
+    dragFrame = null;
+    const height = gesture.height;
     const progress = height > 0 ? 1 - (dragTranslate / height) : 0;
     if (dom.fullPlayer.classList.contains("is-mini-transition")) {
       setSheetProgress(progress);
@@ -1396,7 +1405,6 @@ export function createPlayerView({
   function activateGesture(event) {
     gesture.active = true;
     startDragVisuals(gesture.mode);
-    setSheetTranslate(gesture.mode === "expand" ? gesture.height : 0);
     gesture.target.setPointerCapture?.(event.pointerId);
   }
 
@@ -1432,7 +1440,8 @@ export function createPlayerView({
     const translate = gesture.mode === "expand"
       ? height - Math.max(0, dyUp)
       : Math.max(0, dyDown);
-    setSheetTranslate(translate);
+    dragTranslate = clampValue(translate, 0, height);
+    if (dragFrame === null) dragFrame = requestAnimationFrame(renderDragPosition);
 
     const now = event.timeStamp || performance.now();
     const dt = now - gesture.lastTime;
@@ -1443,6 +1452,11 @@ export function createPlayerView({
 
   function onDragPointerUp(event) {
     if (!gesture || event.pointerId !== gesture.pointerId) return;
+    if (dragFrame !== null) {
+      // Keep the final pointer position when release arrives before the next frame.
+      window.cancelAnimationFrame(dragFrame);
+      renderDragPosition();
+    }
     const g = gesture;
     gesture = null;
     if (!g.active) return;

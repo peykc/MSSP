@@ -253,6 +253,12 @@ body.player-dragging {
   transition: none;
 }
 
+.player-backdrop:is(.is-dragging, .is-sheet-transition) {
+  /* A dim layer can composite over the list while it scrolls. */
+  backdrop-filter: none;
+  will-change: opacity;
+}
+
 .player-sheet-gap {
   position: fixed;
   right: 0;

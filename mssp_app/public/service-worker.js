@@ -1,4 +1,4 @@
-const RELEASE_ID = "v529";
+const RELEASE_ID = "v530";
 const CACHE_PREFIX = "mssp-";
 const SHELL_CACHE_PREFIX = `${CACHE_PREFIX}shell-`;
 const DATA_CACHE_PREFIX = `${CACHE_PREFIX}data-`;
@@ -24,14 +24,14 @@ const SHELL_PATHS = [
   "./css/tooltip.css?v=popup-fades",
   "./css/responsive.css?v=archive-stat-stacks",
   "./css/utilities.css",
-  "./css/player.css?v=wide-sheet-shadow",
+  "./css/player.css?v=sheet-drag-perf",
   "./css/pwa-update.css?v=touch-refresh-taper",
   "./css/patreon-rss.css?v=patreon-rss-sheet",
   "./css/transcript.css?v=share-moment-i",
   "./css/global-search.css?v=episode-neutral-highlight",
   "./css/share-moment.css?v=share-moment-i",
   "./js/apiClient.js?v=static-first-data",
-  "./js/main.js?v=queue-menu",
+  "./js/main.js?v=sheet-drag-perf",
   "./js/a2hsModal.js?v=splash-ready-a",
   "./js/community/communityIdentity.js",
   "./js/community/communityPresence.js?v=poll-cut-a",
@@ -48,7 +48,7 @@ const SHELL_PATHS = [
   "./js/dom.js?v=browse-metrics",
   "./js/episodeDetails.js?v=episode-type-label",
   "./js/episodeRow.js?v=share-short-a",
-  "./js/episodeList.js?v=archive-minutes-views",
+  "./js/episodeList.js?v=sheet-drag-perf",
   "./js/filters.js",
   "./js/favoritesStore.js",
   "./js/fullCalendarModal.js?v=calendar-tooltip-pan",
@@ -64,7 +64,7 @@ const SHELL_PATHS = [
   "./js/player/mediaSessionController.js?v=lock-play-b",
   "./js/player/playbackProgressStore.js",
   "./js/player/playerState.js",
-  "./js/player/playerView.js?v=queue-menu",
+  "./js/player/playerView.js?v=sheet-drag-perf",
   "./js/player/sourceStatus.js",
   "./js/player/transcriptView.js?v=share-short-a",
   "./js/player/transcriptSearch.js?v=episode-highlights",

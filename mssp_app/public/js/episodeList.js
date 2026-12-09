@@ -2,7 +2,6 @@ import {
   createEpisodeRow,
   createEpisodeRowMenuManager,
   refreshEpisodeRow,
-  updateEpisodeRowMarquee,
   updateEpisodeRowSignals,
 } from "./episodeRow.js?v=share-short-a";
 
@@ -30,7 +29,16 @@ export function createEpisodeList({
 }) {
   const rowCache = new Map();
   const menuManager = createEpisodeRowMenuManager({ scrollRoot: dom.episodeList, animatePopup: true });
+  const rowViewOptions = {
+    includePlay: true,
+    includeSignals: true,
+    playbackProgressStore,
+    favoritesStore,
+    communitySignals,
+    getSourceStatusForEpisode,
+  };
   let activePlaybackKey = null;
+  let renderedWindow = null;
 
   function closeEpisodeMenu() {
     menuManager.closeEpisodeMenu();
@@ -48,6 +56,7 @@ export function createEpisodeList({
   function clearRows() {
     closeEpisodeMenu();
     rowCache.clear();
+    renderedWindow = null;
     dom.listItems.innerHTML = "";
     communitySignals?.setTrackedEpisodeKeys("archive", []);
     syncEmptyState();
@@ -83,13 +92,26 @@ export function createEpisodeList({
 
   function renderVisibleRows() {
     syncEmptyState();
+    syncVisibleRows(true);
+  }
+
+  function handleScroll() {
+    syncVisibleRows(false);
+  }
+
+  function syncVisibleRows(refresh) {
+    const rowHeight = getRowHeight();
+    const viewportHeight = dom.episodeList.clientHeight;
+    const scrollTop = dom.episodeList.scrollTop;
+    const start = Math.max(0, Math.floor(scrollTop / rowHeight) - OVERSCAN);
+    const end = Math.min(state.visibleEpisodes.length, Math.ceil((scrollTop + viewportHeight) / rowHeight) + OVERSCAN);
+    const sameRowHeight = renderedWindow?.rowHeight === rowHeight;
+    if (!refresh && sameRowHeight && start === renderedWindow.start && end === renderedWindow.end) return;
+    renderedWindow = { start, end, rowHeight };
+
     if (menuManager.getOpenMenuRoot() && !menuManager.getOpenMenuRoot().isConnected) {
       closeEpisodeMenu();
     }
-    const viewportHeight = dom.episodeList.clientHeight;
-    const scrollTop = dom.episodeList.scrollTop;
-    const start = Math.max(0, Math.floor(scrollTop / getRowHeight()) - OVERSCAN);
-    const end = Math.min(state.visibleEpisodes.length, Math.ceil((scrollTop + viewportHeight) / getRowHeight()) + OVERSCAN);
     const visibleKeys = new Set();
     const visibleEpisodeKeys = [];
 
@@ -98,22 +120,19 @@ export function createEpisodeList({
       const key = episode.id;
       visibleKeys.add(key);
       visibleEpisodeKeys.push(episode.episodeKey);
-      const row = getMemoizedRow(episode);
-      row.style.transform = `translateY(${index * getRowHeight()}px)`;
-      const isSelected = episode.id === state.selectedEpisodeId;
-      row.classList.toggle("is-selected", isSelected);
-      refreshEpisodeRow(row, episode, {
-        playbackProgressStore,
-        favoritesStore,
-        communitySignals,
-        getSourceStatusForEpisode,
-        isSelected,
+      let row = rowCache.get(key);
+      const mounted = row?.parentElement === dom.listItems;
+      if (mounted && !refresh && sameRowHeight) continue;
+
+      const options = {
+        ...rowViewOptions,
+        isSelected: episode.id === state.selectedEpisodeId,
         isPlaybackActive: episode.episodeKey === activePlaybackKey,
-        includePlay: true,
-        includeSignals: true,
-      });
-      updateEpisodeRowMarquee(row, isSelected);
-      if (row.parentElement !== dom.listItems) dom.listItems.append(row);
+      };
+      if (row) refreshEpisodeRow(row, episode, options);
+      else row = createArchiveRow(episode, options);
+      row.style.transform = `translateY(${index * rowHeight}px)`;
+      if (!mounted) dom.listItems.append(row);
     }
     communitySignals?.setTrackedEpisodeKeys("archive", visibleEpisodeKeys);
 
@@ -126,17 +145,10 @@ export function createEpisodeList({
     }
   }
 
-  function getMemoizedRow(episode) {
-    if (rowCache.has(episode.id)) return rowCache.get(episode.id);
-
+  function createArchiveRow(episode, options) {
     const row = createEpisodeRow(episode, {
-      includePlay: true,
-      playbackProgressStore,
-      favoritesStore,
-      communitySignals,
-      includeSignals: true,
+      ...options,
       includeDuration: true,
-      getSourceStatusForEpisode,
       menuManager,
       onFavoriteToggle,
       onSelect: () => {
@@ -171,6 +183,7 @@ export function createEpisodeList({
     applyEpisodeFilters,
     clearRows,
     closeEpisodeMenu,
+    handleScroll,
     renderVisibleRows,
   };
 }
