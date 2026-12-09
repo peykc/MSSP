@@ -24,3 +24,29 @@
   opacity: 1;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  :is(.calendar-tooltip, .full-calendar-tooltip, .filter-menu__panel, .episode-row__menu-panel.is-animated) {
+    --popup-offset: -4px;
+    opacity: 1;
+    translate: 0 0;
+    transition: opacity 140ms ease, translate 140ms ease, display 140ms allow-discrete;
+  }
+
+  :is(.calendar-tooltip, .full-calendar-tooltip, .episode-row__menu-panel.is-animated)[data-placement="top"] {
+    --popup-offset: 4px;
+  }
+
+  :is(.calendar-tooltip, .full-calendar-tooltip, .filter-menu__panel, .episode-row__menu-panel.is-animated)[hidden] {
+    opacity: 0;
+    translate: 0 var(--popup-offset);
+    pointer-events: none;
+  }
+
+  @starting-style {
+    :is(.calendar-tooltip, .full-calendar-tooltip, .filter-menu__panel, .episode-row__menu-panel.is-animated):not([hidden]) {
+      opacity: 0;
+      translate: 0 var(--popup-offset);
+    }
+  }
+}
+

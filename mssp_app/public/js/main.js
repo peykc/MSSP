@@ -1,5 +1,5 @@
 import { createArchiveStatsView } from "./archiveStats.js?v=hours-reel";
-import { createCollectionsView } from "./collectionsView.js?v=archive-action-reveal";
+import { createCollectionsView } from "./collectionsView.js?v=calendar-preview-legend";
 import { getCommunityClientId } from "./community/communityIdentity.js";
 import { createCommunityPresence } from "./community/communityPresence.js?v=poll-cut-a";
 import { createCommunitySignals, formatCommunityCount } from "./community/communitySignals.js?v=peaks-overlay";
@@ -28,7 +28,7 @@ import { createMediaSessionController } from "./player/mediaSessionController.js
 import { createPatreonRssModal } from "./patreonRssModal.js?v=patreon-rss-sheet";
 import { createPlaybackProgressStore } from "./player/playbackProgressStore.js";
 import { createPlayerState, PLAYBACK_STATUSES } from "./player/playerState.js";
-import { createPlayerView } from "./player/playerView.js?v=wide-sheet-shadow";
+import { createPlayerView } from "./player/playerView.js?v=queue-menu";
 import { getSourceStatus, SOURCE_STATUSES } from "./player/sourceStatus.js";
 import { createA2hsModal, initAddToHomeScreen } from "./a2hsModal.js?v=splash-ready-a";
 import { registerServiceWorker, initLaunchPullToRefresh, initPwaUpdates } from "./pwa.js?v=touch-refresh-speed-floor";
@@ -523,11 +523,11 @@ async function init() {
   });
 
   const calendarModal = createLazyOpenProxy(async () => {
-    const { createCalendarModal } = await import("./calendarModal.js?v=heatmap-full-labels-a");
+    const { createCalendarModal } = await import("./calendarModal.js?v=heatmap-tiles");
     return createCalendarModal({ dom });
   });
   const fullCalendarModal = createLazyOpenProxy(async () => {
-    const { createFullCalendarModal } = await import("./fullCalendarModal.js?v=hours-reel");
+    const { createFullCalendarModal } = await import("./fullCalendarModal.js?v=calendar-tooltip-pan");
     return createFullCalendarModal({
       dom,
       onSelectEpisode: (episode) => {
@@ -598,7 +598,7 @@ async function init() {
   let episodesByKey = null;
   let globalSearchPromise = null;
   function ensureGlobalSearch() {
-    globalSearchPromise ||= import("./globalSearch.js?v=share-short-a").then(({ createGlobalSearch }) => {
+    globalSearchPromise ||= import("./globalSearch.js?v=episode-neutral-highlight").then(({ createGlobalSearch }) => {
       createGlobalSearch({
         dom,
         searchEpisodes: (query) => apiClient.getEpisodes({ collection: "anthology", query }),

@@ -7,6 +7,8 @@ import {
   buildSearchIndex,
   parseSearchQuery,
   episodeMatchesSearchQuery,
+  getEpisodeHighlightClauses,
+  findSearchTextRanges,
 } from "../public/js/player/transcriptSearch.js";
 
 test("postings delta encoding round-trips", () => {
@@ -129,4 +131,22 @@ test("episodeMatchesSearchQuery applies exact and exclude filters", () => {
   assert.equal(episodeMatchesSearchQuery(episode, '"catch"'), false);
   assert.equal(episodeMatchesSearchQuery(episode, '"special"'), true);
   assert.equal(episodeMatchesSearchQuery(episode, "special -catch"), false);
+});
+
+test("episode highlights preserve displayed text and reuse matching query clauses", () => {
+  const episode = {
+    title: "Matt's spider-man SPIDER-MAN Marathon",
+    episode: "219",
+  };
+  const getHighlights = (text, query) => {
+    const clauses = getEpisodeHighlightClauses(episode, parseSearchQuery(query));
+    return findSearchTextRanges(text, clauses).map(({ start, end }) => text.slice(start, end));
+  };
+
+  assert.deepEqual(getHighlights(episode.title, 'matts OR "spider man" -catch'), [
+    "Matt's", "spider", "man", "SPIDER", "MAN",
+  ]);
+  assert.deepEqual(getHighlights(episode.title, '"marathon" "missing" OR spider OR spid'), ["spider", "SPIDER"]);
+  assert.deepEqual(getHighlights(episode.title, '"man"'), ["man", "MAN"]);
+  assert.deepEqual(getHighlights("Ep. 219", "219"), ["219"]);
 });

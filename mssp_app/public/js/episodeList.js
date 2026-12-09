@@ -29,7 +29,7 @@ export function createEpisodeList({
   onFavoriteToggle,
 }) {
   const rowCache = new Map();
-  const menuManager = createEpisodeRowMenuManager({ scrollRoot: dom.episodeList });
+  const menuManager = createEpisodeRowMenuManager({ scrollRoot: dom.episodeList, animatePopup: true });
   let activePlaybackKey = null;
 
   function closeEpisodeMenu() {

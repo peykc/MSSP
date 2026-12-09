@@ -538,9 +538,10 @@ export function stopEpisodeRowMarquee(title, titleText) {
   delete title.dataset.marqueeKey;
 }
 
-export function createEpisodeRowMenuManager({ scrollRoot } = {}) {
+export function createEpisodeRowMenuManager({ scrollRoot, animatePopup = false } = {}) {
   let openMenu = null;
   let menuIgnoreOutsideUntil = 0;
+  const closingPanels = new WeakMap();
 
   function positionMenuPanel(panel, toggleButton) {
     const rect = toggleButton.getBoundingClientRect();
@@ -581,26 +582,47 @@ export function createEpisodeRowMenuManager({ scrollRoot } = {}) {
     const { root, panel, listeners } = openMenu;
     const toggleButton = root.querySelector(".episode-row__menu-toggle");
     toggleButton?.setAttribute("aria-expanded", "false");
+    panel.inert = true;
     panel.setAttribute("hidden", "");
-    root.append(panel);
     root.classList.remove("is-open");
-    resetMenuPanelPosition(panel);
     document.removeEventListener("pointerdown", listeners.outside, true);
     document.removeEventListener("click", listeners.outside, true);
     document.removeEventListener("keydown", listeners.escape);
     scrollRoot?.removeEventListener("scroll", listeners.scroll);
     window.removeEventListener("resize", listeners.scroll);
+    panel.removeEventListener("wheel", listeners.scroll);
+    panel.removeEventListener("touchmove", listeners.scroll);
     openMenu = null;
     menuIgnoreOutsideUntil = 0;
+
+    const finishClose = () => {
+      closingPanels.delete(panel);
+      root.append(panel);
+      resetMenuPanelPosition(panel);
+    };
+    const fade = animatePopup && panel.getAnimations().find((animation) => animation.transitionProperty === "opacity");
+    if (!fade) {
+      finishClose();
+      return;
+    }
+
+    closingPanels.set(panel, finishClose);
+    const finishFade = () => {
+      if (closingPanels.get(panel) === finishClose) finishClose();
+    };
+    void fade.finished.then(finishFade, finishFade);
   }
 
   function openEpisodeMenu(menuRoot, episode, toggleButton, panel, row, onRefresh) {
     closeEpisodeMenu();
+    closingPanels.get(panel)?.();
     onRefresh?.(row, episode);
     toggleButton.setAttribute("aria-expanded", "true");
-    panel.removeAttribute("hidden");
     menuRoot.classList.add("is-open");
+    panel.classList.toggle("is-animated", animatePopup);
     document.body.append(panel);
+    panel.inert = false;
+    panel.removeAttribute("hidden");
     positionMenuPanel(panel, toggleButton);
     menuIgnoreOutsideUntil = Date.now() + 320;
 
@@ -616,15 +638,21 @@ export function createEpisodeRowMenuManager({ scrollRoot } = {}) {
       scroll: () => closeEpisodeMenu(),
     };
 
-    openMenu = { root: menuRoot, panel, listeners };
+    const menu = { root: menuRoot, panel, listeners };
+    openMenu = menu;
+    scrollRoot?.addEventListener("scroll", listeners.scroll, { passive: true });
+    window.addEventListener("resize", listeners.scroll, { passive: true });
+    if (animatePopup) {
+      // The portaled panel sits outside the list, so gestures here don't reach its scroller.
+      panel.addEventListener("wheel", listeners.scroll, { passive: true });
+      panel.addEventListener("touchmove", listeners.scroll, { passive: true });
+    }
     window.setTimeout(() => {
-      if (!openMenu || openMenu.root !== menuRoot) return;
+      if (openMenu !== menu) return;
       positionMenuPanel(panel, toggleButton);
       document.addEventListener("pointerdown", listeners.outside, true);
       document.addEventListener("click", listeners.outside, true);
       document.addEventListener("keydown", listeners.escape);
-      scrollRoot?.addEventListener("scroll", listeners.scroll, { passive: true });
-      window.addEventListener("resize", listeners.scroll, { passive: true });
     }, 0);
   }
 

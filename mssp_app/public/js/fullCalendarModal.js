@@ -84,28 +84,36 @@ export function createFullCalendarModal({ dom, onSelectEpisode }) {
   let rowStartOfMonth = [];
   let rowEndOfMonth = [];
 
-  const tooltip = document.createElement("div");
-  tooltip.className = "full-calendar-tooltip";
-  tooltip.setAttribute("role", "tooltip");
-  tooltip.hidden = true;
-  dom.fullCalendarModal.appendChild(tooltip);
+  const tooltipLayer = document.createElement("div");
+  tooltipLayer.className = "full-calendar__tooltip-layer";
+  dom.fullCalendarBody.prepend(tooltipLayer);
+  let tooltip = createTooltip();
 
-  tooltip.addEventListener("mouseleave", () => {
-    if (!pinnedCell) hideTooltip();
-  });
-  tooltip.addEventListener("click", (event) => {
-    const hit = event.target.closest("[data-episode-key]");
-    if (!hit) return;
-    event.preventDefault();
-    event.stopPropagation();
-    const episode = findEpisodeByKey(hit.dataset.episodeKey);
-    if (!episode) return;
-    close({
-      onClosed: () => {
-        onSelectEpisode?.(episode);
-      },
+  function createTooltip() {
+    const element = document.createElement("div");
+    element.className = "full-calendar-tooltip";
+    element.setAttribute("role", "tooltip");
+    element.hidden = true;
+    tooltipLayer.appendChild(element);
+
+    element.addEventListener("mouseleave", () => {
+      if (element === tooltip && !pinnedCell) hideTooltip();
     });
-  });
+    element.addEventListener("click", (event) => {
+      const hit = event.target.closest("[data-episode-key]");
+      if (element !== tooltip || !hit) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const episode = findEpisodeByKey(hit.dataset.episodeKey);
+      if (!episode) return;
+      close({
+        onClosed: () => {
+          onSelectEpisode?.(episode);
+        },
+      });
+    });
+    return element;
+  }
 
   renderLegend();
   bindDelegatedEvents();
@@ -1045,10 +1053,26 @@ export function createFullCalendarModal({ dom, onSelectEpisode }) {
     return null;
   }
 
-  function showTooltip(cell) {
-    activeTooltipDate = cell.dataset.date || null;
+  function prepareTooltip(dateKey) {
+    if (tooltip.dataset.date && tooltip.dataset.date !== dateKey && !prefersReducedMotion()) {
+      const outgoing = tooltip;
+      hideTooltip();
+      const fade = outgoing.getAnimations().find((animation) => animation.transitionProperty === "opacity");
+      if (fade) {
+        outgoing.removeAttribute("role");
+        tooltip = createTooltip();
+        const removeOutgoing = () => outgoing.remove();
+        void fade.finished.then(removeOutgoing, removeOutgoing);
+      }
+    }
 
+    activeTooltipDate = dateKey;
+    tooltip.dataset.date = dateKey;
+  }
+
+  function showTooltip(cell) {
     if (cell.dataset.cancelled) {
+      prepareTooltip(cell.dataset.date || CANCELLED_DATE);
       showCancelledTooltip(cell);
       return;
     }
@@ -1057,6 +1081,7 @@ export function createFullCalendarModal({ dom, onSelectEpisode }) {
     const dayEpisodes = episodesByDate.get(dateKey);
     if (!dayEpisodes || !dayEpisodes.length) return;
 
+    prepareTooltip(dateKey);
     tooltip.classList.remove("full-calendar-tooltip--cancelled");
     tooltip.classList.add("is-interactive");
     const parts = parseDateParts(dateKey);
@@ -1080,12 +1105,12 @@ export function createFullCalendarModal({ dom, onSelectEpisode }) {
       <div class="fc-tip__title">${escapeHtml(heading)}</div>
       <div class="fc-tip__list">${items}</div>
     `;
+    tooltip.inert = false;
     tooltip.hidden = false;
     positionTooltip(cell);
   }
 
   function showCancelledTooltip(cell) {
-    activeTooltipDate = cell.dataset.date || CANCELLED_DATE;
     tooltip.classList.add("full-calendar-tooltip--cancelled");
     tooltip.classList.remove("is-interactive");
     tooltip.innerHTML = `
@@ -1100,6 +1125,7 @@ export function createFullCalendarModal({ dom, onSelectEpisode }) {
         </div>
       </div>
     `;
+    tooltip.inert = false;
     tooltip.hidden = false;
     positionTooltip(cell);
   }
@@ -1107,19 +1133,27 @@ export function createFullCalendarModal({ dom, onSelectEpisode }) {
   function positionTooltip(cell) {
     const rect = cell.getBoundingClientRect();
     const tipRect = tooltip.getBoundingClientRect();
+    const scrollerRect = dom.fullCalendarBody.getBoundingClientRect();
+    const layerRect = tooltipLayer.getBoundingClientRect();
     const margin = 10;
     const center = rect.left + (rect.width / 2);
     const clampedLeft = Math.min(
-      Math.max(center, (tipRect.width / 2) + margin),
-      window.innerWidth - (tipRect.width / 2) - margin,
+      Math.max(center, scrollerRect.left + (tipRect.width / 2) + margin),
+      scrollerRect.right - (tipRect.width / 2) - margin,
     );
-    const fitsAbove = rect.top - tipRect.height - margin > margin;
+    const topLimit = scrollerRect.top + margin;
+    const fitsAbove = rect.top - tipRect.height - margin >= topLimit;
+    const top = fitsAbove ? rect.top - margin : Math.max(
+      topLimit,
+      Math.min(rect.bottom + margin, scrollerRect.bottom - tipRect.height - margin),
+    );
     tooltip.dataset.placement = fitsAbove ? "top" : "bottom";
-    tooltip.style.left = `${clampedLeft}px`;
-    tooltip.style.top = `${fitsAbove ? rect.top - margin : rect.bottom + margin}px`;
+    tooltip.style.left = `${clampedLeft - layerRect.left}px`;
+    tooltip.style.top = `${top - layerRect.top}px`;
   }
 
   function hideTooltip() {
+    tooltip.inert = true;
     tooltip.hidden = true;
     tooltip.classList.remove("is-interactive");
     activeTooltipDate = null;
@@ -1134,7 +1168,8 @@ export function createFullCalendarModal({ dom, onSelectEpisode }) {
     }
     if (event.key !== "Tab") return;
 
-    const focusable = [...dom.fullCalendarDialog.querySelectorAll("button:not([disabled]), [tabindex]:not([tabindex='-1'])")];
+    const focusable = [...dom.fullCalendarDialog.querySelectorAll("button:not([disabled]), [tabindex]:not([tabindex='-1'])")]
+      .filter((element) => !element.closest("[hidden], [inert]"));
     if (!focusable.length) return;
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
@@ -1160,7 +1195,7 @@ export function createFullCalendarModal({ dom, onSelectEpisode }) {
     }
   });
   dom.fullCalendarBody.addEventListener("scroll", () => {
-    if (!suppressScrollDismiss && (pinnedCell || hoverCell !== null)) {
+    if (!suppressScrollDismiss && (!tooltip.hidden || pinnedCell || hoverCell !== null)) {
       setPinnedCell(null);
       hoverCell = null;
       hideTooltip();

@@ -3,7 +3,9 @@ import {
   buildSearchIndex,
   parseSearchQuery,
   episodeMatchesSearchQuery,
-} from "./player/transcriptSearch.js?v=search-ops-a";
+  getEpisodeHighlightClauses,
+  findSearchTextRanges,
+} from "./player/transcriptSearch.js?v=episode-highlights";
 import { buildTranscriptTimeline } from "./player/transcriptView.js?v=share-short-a";
 import { SOURCE_STATUSES } from "./player/sourceStatus.js";
 import { bindShareMoment } from "./shareMoment.js?v=share-short-a";
@@ -82,6 +84,22 @@ function formatCountLabel(count, { capped = false } = {}) {
   if (count == null) return "";
   if (capped) return `${count}+`;
   return String(count);
+}
+
+function createSearchMark(text) {
+  const mark = document.createElement("mark");
+  mark.textContent = text;
+  return mark;
+}
+
+function setResultText(element, text, clauses) {
+  let offset = 0;
+  for (const { start, end } of findSearchTextRanges(text, clauses)) {
+    if (start > offset) element.append(text.slice(offset, start));
+    element.append(createSearchMark(text.slice(start, end)));
+    offset = end;
+  }
+  if (offset < text.length) element.append(text.slice(offset));
 }
 
 function getEpisodeSortTime(episode) {
@@ -774,7 +792,7 @@ export function createGlobalSearch({
     return button;
   }
 
-  function createEpisodeHeadContent(episode) {
+  function createEpisodeHeadContent(episode, highlightClauses = []) {
     const wrap = document.createElement("div");
     wrap.className = "launch-search__episode";
 
@@ -794,17 +812,17 @@ export function createGlobalSearch({
 
     const epLabel = document.createElement("span");
     epLabel.className = "launch-search__episode-label";
-    epLabel.textContent = formatEpisodeLabel(episode);
+    setResultText(epLabel, formatEpisodeLabel(episode), highlightClauses);
     top.append(epLabel);
 
     const meta = document.createElement("span");
     meta.className = "launch-search__result-meta";
-    meta.textContent = formatPlayerDate(episode.date);
+    setResultText(meta, formatPlayerDate(episode.date), highlightClauses);
     top.append(meta);
 
     const title = document.createElement("div");
     title.className = "launch-search__episode-title";
-    title.textContent = episode.title || episode.episodeKey;
+    setResultText(title, episode.title || episode.episodeKey || "", highlightClauses);
 
     body.append(top, title);
     wrap.append(body);
@@ -840,9 +858,7 @@ export function createGlobalSearch({
     const hit = body.slice(charStart, charStart + charLength);
     const after = body.slice(charStart + charLength);
     if (before) textEl.append(before);
-    const mark = document.createElement("mark");
-    mark.textContent = hit;
-    textEl.append(mark);
+    textEl.append(createSearchMark(hit));
     if (after) textEl.append(after);
   }
 
@@ -878,15 +894,11 @@ export function createGlobalSearch({
         if (range && Number.isInteger(range.charStart) && Number.isInteger(range.charLength)) {
           appendMarkedRange(text, body, range.charStart, range.charLength);
         } else {
-          const mark = document.createElement("mark");
-          mark.textContent = body;
-          text.append(mark);
+          text.append(createSearchMark(body));
         }
       }
     } else {
-      const mark = document.createElement("mark");
-      mark.textContent = joinBodies(match.wordIndex, matchEnd);
-      text.append(mark);
+      text.append(createSearchMark(joinBodies(match.wordIndex, matchEnd)));
     }
 
     if (matchEnd < end) {
@@ -1051,7 +1063,7 @@ export function createGlobalSearch({
       const select = createResultButton(() => {
         onSelectEpisode?.(episode);
       }, "launch-search__result launch-search__episode-select");
-      select.append(createEpisodeHeadContent(episode));
+      select.append(createEpisodeHeadContent(episode, getEpisodeHighlightClauses(episode, activeParsedQuery)));
 
       const play = createPlayOrLockButton(episode);
 

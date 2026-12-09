@@ -332,6 +332,20 @@ function branchMatchesText(normalizedHaystack, branch) {
   return branch.every((clause) => textContainsClause(normalizedHaystack, clause));
 }
 
+function getEpisodeSearchText(episode) {
+  return normalizeSearchText([
+    episode.title,
+    episode.date,
+    episode.episode,
+    episode.type,
+    episode.paytch,
+    episode.collectionKind,
+    episode.episodeKey,
+    episode.globalIndex,
+    episode.searchableText,
+  ].filter(Boolean).join(" "));
+}
+
 function textMatchesParsedQuery(normalizedHaystack, parsed) {
   if (!parsed || parsed.isEmpty) return false;
   const includeOk = !parsed.includeBranches?.length
@@ -353,19 +367,48 @@ export function episodeMatchesSearchQuery(episode, rawQueryOrParsed) {
     return false;
   }
 
-  const haystack = normalizeSearchText([
-    episode.title,
-    episode.date,
-    episode.episode,
-    episode.type,
-    episode.paytch,
-    episode.collectionKind,
-    episode.episodeKey,
-    episode.globalIndex,
-    episode.searchableText,
-  ].filter(Boolean).join(" "));
+  return textMatchesParsedQuery(getEpisodeSearchText(episode), parsed);
+}
 
-  return textMatchesParsedQuery(haystack, parsed);
+export function getEpisodeHighlightClauses(episode, parsed) {
+  const haystack = getEpisodeSearchText(episode);
+  return parsed.includeBranches.filter((branch) => branchMatchesText(haystack, branch)).flat();
+}
+
+export function findSearchTextRanges(text, clauses) {
+  if (!clauses.length) return [];
+
+  // Track offsets through normalization so marks preserve the original casing and punctuation.
+  let normalized = "";
+  let offset = 0;
+  const offsets = [];
+  for (const character of text) {
+    const part = character.toLowerCase().replace(/'/g, "").replace(/[^\w]/g, " ");
+    normalized += part;
+    for (let i = 0; i < part.length; i += 1) offsets.push(offset);
+    offset += character.length;
+  }
+
+  const words = Array.from(normalized.matchAll(/\w+/g), (match) => ({ body: match[0], offset: match.index }));
+  const normalizedWords = words.map((word) => word.body);
+  const ranges = [];
+  for (const clause of clauses) {
+    for (const match of findClauseMatches(normalizedWords, words, clause)) {
+      (match.tokenHighlights || [match]).forEach(({ charStart, charLength }, index) => {
+        const start = words[match.wordIndex + index].offset + charStart;
+        ranges.push({ start: offsets[start], end: offsets[start + charLength - 1] + 1 });
+      });
+    }
+  }
+
+  ranges.sort((a, b) => a.start - b.start);
+  const merged = [];
+  for (const range of ranges) {
+    const previous = merged.at(-1);
+    if (previous && range.start <= previous.end) previous.end = Math.max(previous.end, range.end);
+    else merged.push(range);
+  }
+  return merged;
 }
 
 export function buildSearchIndex(timeline, query) {

@@ -8,6 +8,17 @@
   box-sizing: border-box;
 }
 
+.launch-search::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(100% + 8px);
+  height: 2px;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.16);
+  pointer-events: none;
+}
+
 .launch-search__bar {
   display: flex;
   align-items: stretch;
@@ -142,7 +153,6 @@
   right: 0;
   width: 100%;
   box-sizing: border-box;
-  display: flex;
   flex-direction: column;
   max-height: min(68vh, 560px);
   overflow: hidden;
@@ -152,6 +162,10 @@
   border-radius: 12px;
   box-shadow: 0 22px 56px rgba(0, 0, 0, 0.5);
   backdrop-filter: blur(18px);
+}
+
+.launch-search__results:not(.is-hidden) {
+  display: flex;
 }
 
 .launch-search__chrome {
@@ -478,6 +492,12 @@
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+.launch-search__episode-select mark {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.22);
+  border-radius: 2px;
 }
 
 .launch-search__snippet mark {

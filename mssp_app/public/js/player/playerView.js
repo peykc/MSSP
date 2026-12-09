@@ -2,7 +2,7 @@ import { PLAYBACK_STATUSES } from "./playerState.js";
 import { SOURCE_STATUSES } from "./sourceStatus.js";
 import { createCoverAmbient } from "./coverAmbient.js?v=ambient-stamp-c";
 import { createTranscriptView } from "./transcriptView.js?v=share-short-a";
-import { createTranscriptSearch } from "./transcriptSearch.js?v=search-ops-a";
+import { createTranscriptSearch } from "./transcriptSearch.js?v=episode-highlights";
 import { formatEpisodeType, formatPlayerDate } from "../utils.js";
 import { formatViewSignal, VIEW_EYE_ICON, VIEW_PENDING_MARK } from "../community/communitySignals.js?v=poll-cut-a";
 import {
@@ -93,7 +93,7 @@ export function createPlayerView({
   let speedBarrelSyncing = false;
   let speedBarrelPointer = null;
   const coverAmbient = createCoverAmbient({ root: dom.fullPlayer });
-  const queueMenuManager = createEpisodeRowMenuManager({ scrollRoot: dom.fullPlayerQueueList });
+  const queueMenuManager = createEpisodeRowMenuManager({ scrollRoot: dom.fullPlayerQueueList, animatePopup: true });
   const transcriptView = createTranscriptView({
     dom,
     audioController,

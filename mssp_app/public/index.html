@@ -41,21 +41,21 @@
     <link rel="apple-touch-icon" href="./apple-touch-icon.png">
     <link rel="stylesheet" href="./css/base.css?v=archive-row-spacing">
     <link rel="stylesheet" href="./css/layout.css?v=a2hs-b">
-    <link rel="stylesheet" href="./css/launch.css?v=browse-glyph-size">
-    <link rel="stylesheet" href="./css/archive.css?v=hours-reel">
+    <link rel="stylesheet" href="./css/launch.css?v=open-archive-font">
+    <link rel="stylesheet" href="./css/archive.css?v=heatmap-tiles">
     <link rel="stylesheet" href="./css/sealed-stone.css">
     <link rel="stylesheet" href="./css/library.css?v=archive-search-padding">
-    <link rel="stylesheet" href="./css/episode-list.css?v=archive-clock-size">
+    <link rel="stylesheet" href="./css/episode-list.css?v=queue-menu">
     <link rel="stylesheet" href="./css/episode-details.css?v=archive-header-star-18">
     <link rel="stylesheet" href="./css/filters.css">
-    <link rel="stylesheet" href="./css/tooltip.css">
+    <link rel="stylesheet" href="./css/tooltip.css?v=popup-fades">
     <link rel="stylesheet" href="./css/responsive.css?v=archive-stat-stacks">
     <link rel="stylesheet" href="./css/utilities.css">
     <link rel="stylesheet" href="./css/player.css?v=wide-sheet-shadow">
     <link rel="stylesheet" href="./css/pwa-update.css?v=touch-refresh-taper">
     <link rel="stylesheet" href="./css/patreon-rss.css?v=patreon-rss-sheet">
     <link rel="stylesheet" href="./css/transcript.css?v=share-moment-i">
-    <link rel="stylesheet" href="./css/global-search.css?v=share-moment-i">
+    <link rel="stylesheet" href="./css/global-search.css?v=episode-neutral-highlight">
     <link rel="stylesheet" href="./css/share-moment.css?v=share-moment-i">
     <style>
       body.launch-loading .launch {
@@ -202,14 +202,17 @@
         </div>
         <div class="launch__hero" id="launchHero"></div>
         <div class="launch__content">
+          <section class="launch__explore" aria-labelledby="launchExploreTitle">
+            <h2 id="launchExploreTitle">Explore</h2>
+            <div class="explore-grid" id="exploreGrid"></div>
+          </section>
           <section class="launch__browse" aria-labelledby="launchBrowseTitle">
             <h2 id="launchBrowseTitle">Browse by section</h2>
             <div class="collection-grid" id="collectionGrid"></div>
           </section>
-          <div class="launch__metrics" id="launchMetrics"></div>
-          <section class="launch__explore" aria-labelledby="launchExploreTitle">
-            <h2 id="launchExploreTitle">Explore</h2>
-            <div class="explore-grid" id="exploreGrid"></div>
+          <section class="launch__metrics" aria-labelledby="launchStatisticsTitle">
+            <h2 id="launchStatisticsTitle">Statistics</h2>
+            <div id="launchMetrics"></div>
           </section>
         </div>
         <footer class="launch-footer" aria-label="Site information">
@@ -424,7 +427,7 @@
               <span class="calendar-section__arm-line"></span>
             </span>
           </div>
-          <div class="calendar-heatmap calendar-heatmap--week" id="calendarWeekdays" role="group" aria-label="Episode releases by weekday"></div>
+          <div class="calendar-heatmap" id="calendarWeekdays" role="group" aria-label="Episode releases by weekday"></div>
         </div>
         <div class="calendar-section">
           <div class="calendar-section__label">
@@ -837,6 +840,6 @@
     </section>
     <div id="global-tooltip" class="global-tooltip"></div>
     <script src="./js/apiClient.js?v=static-first-data"></script>
-    <script type="module" src="./js/main.js?v=wide-sheet-shadow"></script>
+    <script type="module" src="./js/main.js?v=queue-menu"></script>
   </body>
 </html>

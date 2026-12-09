@@ -1,6 +1,7 @@
 import { formatCount, formatDateRange } from "./utils.js";
 import { renderCollectionGlyphSvg } from "./collectionGlyphs.js?v=hours-reel";
 import { createPitchCounter } from "./community/pitchCounter.js?v=pitch-d";
+import { heatmapColor, heatmapGradient } from "./heatmapPalette.js";
 
 const COLLECTION_ORDER = ["old", "paytch", "new"];
 const COLLECTION_GLYPH_VIEWBOXES = {
@@ -20,15 +21,23 @@ const COLLECTION_ACCENTS = {
   new: "#c79457",
   cancelled: "#a98bd4",
 };
-const HEAT_PREVIEW_COLORS = [
-  "rgb(54, 69, 79)",
-  "rgb(47, 111, 106)",
-  "rgb(58, 128, 102)",
-  "rgb(104, 165, 92)",
-  "rgb(160, 164, 74)",
-  "rgb(216, 162, 60)",
-  "rgb(226, 81, 47)",
-];
+
+function visibleCenter(element, top, bottom) {
+  const bounds = element.getBoundingClientRect();
+  const visibleTop = Math.max(bounds.top, top);
+  const visibleBottom = Math.min(bounds.bottom, bottom);
+  if (visibleTop >= visibleBottom) return null;
+  return ((visibleTop + visibleBottom) / 2 - top) / (bottom - top);
+}
+
+function coverColorStrength(center, index = 0, count = 1) {
+  if (center === null) return 0;
+  // Give each card its own interval on both sides of the full-color range.
+  const fadeIn = (0.80 - center) / 0.22 * count - index;
+  const fadeOut = (center - 0.14) / 0.28 * count - (count - 1 - index);
+  const strength = Math.max(0, Math.min(1, fadeIn, fadeOut));
+  return strength * strength * (3 - 2 * strength);
+}
 
 function renderExploreCalendarPreview() {
   const weekdays = ["S", "M", "T", "W", "T", "F", "S"]
@@ -93,10 +102,15 @@ function renderExploreCalendarPreview() {
     `;
   }).join("");
 
+  const legend = COLLECTION_ORDER.map((kind) => `
+    <span style="color: ${COLLECTION_ACCENTS[kind]}">${renderCollectionGlyphSvg(kind, "explore-preview__legend-glyph")}</span>
+  `).join("");
+
   return `
     <span class="explore-preview explore-preview--calendar">
       <span class="explore-preview__weekdays">${weekdays}</span>
       <span class="explore-preview__grid">${cells}</span>
+      <span class="explore-preview__legend">${legend}</span>
     </span>
   `;
 }
@@ -107,18 +121,14 @@ function renderExploreHeatmapPreview() {
     0.15, 0.48, 0.78, 0.95, 0.68, 0.38, 0.12,
     0.22, 0.35, 0.58, 0.82, 0.9, 0.62, 0.28,
   ];
-  const cells = pattern.map((intensity) => {
-    const index = Math.min(
-      HEAT_PREVIEW_COLORS.length - 1,
-      Math.round(intensity * (HEAT_PREVIEW_COLORS.length - 1)),
-    );
-    return `<span class="explore-preview__heat" style="--day-color: ${HEAT_PREVIEW_COLORS[index]}"></span>`;
-  }).join("");
+  const cells = pattern.map((intensity) =>
+    `<span class="explore-preview__heat" style="--day-color: ${heatmapColor(intensity)}"></span>`,
+  ).join("");
 
   return `
     <span class="explore-preview explore-preview--heatmap">
       <span class="explore-preview__heat-grid">${cells}</span>
-      <span class="explore-preview__scale"></span>
+      <span class="explore-preview__scale" style="background: ${heatmapGradient()}"></span>
     </span>
   `;
 }
@@ -135,6 +145,49 @@ export function createCollectionsView({
   let hoursMarkup = "";
   let hoursCounters = [];
   let hasAnimatedHours = false;
+  let ensureHeroColorCover;
+  let coverColorFrame = null;
+  const touchInput = window.matchMedia("(hover: none) and (pointer: coarse)");
+  const viewport = window.visualViewport;
+
+  function scheduleCoverColorUpdate() {
+    if (!touchInput.matches || coverColorFrame !== null) return;
+    coverColorFrame = window.requestAnimationFrame(() => {
+      coverColorFrame = null;
+      if (!touchInput.matches) return;
+
+      const appBounds = dom.app.getBoundingClientRect();
+      const viewportTop = viewport?.offsetTop ?? 0;
+      const top = Math.max(appBounds.top, viewportTop);
+      let bottom = Math.min(appBounds.bottom, viewportTop + (viewport?.height ?? window.innerHeight));
+      if (!dom.miniPlayer.hidden) {
+        bottom = Math.min(bottom, dom.miniPlayer.getBoundingClientRect().top);
+      }
+
+      const heroColor = coverColorStrength(visibleCenter(dom.launchHero, top, bottom));
+      const browseCenter = visibleCenter(dom.collectionGrid, top, bottom);
+      dom.launchHero.style.setProperty("--cover-color", heroColor.toFixed(3));
+
+      const cards = [...dom.collectionGrid.children];
+      for (const [index, card] of cards.entries()) {
+        const color = coverColorStrength(browseCenter, index, cards.length);
+        card.style.setProperty("--cover-color", color.toFixed(3));
+      }
+    });
+  }
+
+  dom.app.addEventListener("scroll", scheduleCoverColorUpdate, { passive: true });
+  window.addEventListener("resize", scheduleCoverColorUpdate);
+  viewport?.addEventListener("resize", scheduleCoverColorUpdate);
+  viewport?.addEventListener("scroll", scheduleCoverColorUpdate);
+  touchInput.addEventListener("change", () => {
+    if (touchInput.matches) ensureHeroColorCover?.();
+    scheduleCoverColorUpdate();
+  });
+  const coverResizeObserver = new ResizeObserver(scheduleCoverColorUpdate);
+  for (const element of [dom.app, dom.launchHero, dom.collectionGrid, dom.miniPlayer]) {
+    coverResizeObserver.observe(element);
+  }
 
   function mountHoursLegend({ animate = false } = {}) {
     hoursCounters.forEach((counter) => counter.destroy());
@@ -194,9 +247,11 @@ export function createCollectionsView({
       button.addEventListener("click", () => onOpenCollection(collection.id));
       dom.collectionGrid.append(button);
     }
+    scheduleCoverColorUpdate();
   }
 
   function renderHero() {
+    ensureHeroColorCover = null;
     dom.launchHero.innerHTML = "";
     dom.launchMetrics.replaceChildren();
     const anthology = state.collections.find((item) => item.id === "anthology");
@@ -251,20 +306,6 @@ export function createCollectionsView({
         </button>
       </article>
       <section class="collection-hero__details" aria-label="Archive episode breakdown">
-        <div class="collection-hero__book-rule" aria-hidden="true">
-          <span class="collection-card__seal-arm">
-            <span class="collection-card__seal-line"></span>
-            <span class="collection-card__seal-tip"></span>
-          </span>
-          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M12 6.909C10.9 5.509 9.204 4.109 5.001 4.006A.494.494 0 0 0 4.5 4.5v12.097c0 .276.225.493.501.502C9.204 17.236 10.9 19.1 12 20.5m0-13.591c1.1-1.4 2.796-2.8 6.999-2.903a.494.494 0 0 1 .501.489v12.101a.5.5 0 0 1-.501.503C14.796 17.236 13.1 19.1 12 20.5m0-13.591V20.5" stroke="currentColor" stroke-linejoin="round"/>
-            <path d="M19.235 6H21.5a.5.5 0 0 1 .5.5v13.039c0 .405-.477.673-.847.509a9.36 9.36 0 0 0-3.859-.785C14.353 19.263 12 21 12 21s-2.353-1.737-5.294-1.737a9.36 9.36 0 0 0-3.86.785C2.477 20.212 2 19.944 2 19.539V6.5a.5.5 0 0 1 .5-.5h2.265" stroke="currentColor" stroke-linejoin="round"/>
-          </svg>
-          <span class="collection-card__seal-arm">
-            <span class="collection-card__seal-tip"></span>
-            <span class="collection-card__seal-line"></span>
-          </span>
-        </div>
         <div class="collection-hero__total">
           <strong>${episodeCount.toLocaleString()}</strong><span>episodes</span>
         </div>
@@ -285,7 +326,7 @@ export function createCollectionsView({
     hero.querySelector(".collection-hero__open").addEventListener("click", () => onOpenCollection(anthology.id));
     if (anthology.hoverCoverUrl) {
       const art = hero.querySelector(".collection-hero__art");
-      const ensureHoverCover = () => {
+      ensureHeroColorCover = () => {
         if (art.querySelector(".collection-hero__cover--hover")) return;
         const hover = document.createElement("img");
         hover.className = "collection-hero__cover collection-hero__cover--hover";
@@ -296,8 +337,9 @@ export function createCollectionsView({
         hover.height = 960;
         art.insertBefore(hover, art.querySelector(".collection-hero__fade"));
       };
-      hero.addEventListener("pointerenter", ensureHoverCover, { once: true });
-      hero.addEventListener("focusin", ensureHoverCover, { once: true });
+      if (touchInput.matches) ensureHeroColorCover();
+      hero.addEventListener("pointerenter", ensureHeroColorCover, { once: true });
+      hero.addEventListener("focusin", ensureHeroColorCover, { once: true });
     }
     const metrics = hero.querySelector(".collection-hero__details");
     dom.launchHero.append(hero);
@@ -306,7 +348,10 @@ export function createCollectionsView({
   }
 
   async function awaitHeroCoverDecode(timeoutMs = 400) {
-    const img = dom.launchHero.querySelector(".collection-hero__cover:not(.collection-hero__cover--hover)");
+    const colorCover = touchInput.matches
+      ? dom.launchHero.querySelector(".collection-hero__cover--hover")
+      : null;
+    const img = colorCover ?? dom.launchHero.querySelector(".collection-hero__cover");
     if (!img?.src) return;
     const decodePromise = typeof img.decode === "function"
       ? img.decode().catch(() => {})

@@ -183,8 +183,8 @@
   padding: 0;
   color: var(--muted);
   cursor: pointer;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--line);
+  background: transparent;
+  border: 0;
   border-radius: 8px;
 }
 
@@ -195,13 +195,6 @@
 
 .episode-row__menu.is-open .episode-row__menu-toggle {
   color: var(--text);
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.22);
-}
-
-.episode-list__items .episode-row__menu .episode-row__menu-toggle {
-  background: transparent;
-  border: 0;
 }
 
 .episode-row__menu-panel {

@@ -811,7 +811,7 @@ body.calendar-open .full-player {
   display: grid;
   grid-template-columns: 1fr 1fr;
   align-self: center;
-  width: min(100%, 280px);
+  width: min(100%, 232px);
   margin-inline: auto;
 }
 
@@ -851,15 +851,19 @@ body.calendar-open .full-player {
   transition: color 140ms ease, background 140ms ease;
 }
 
-.calendar-mode__btn:hover,
-.calendar-mode__btn:focus-visible {
+.calendar-mode__btn:hover {
   color: var(--text);
-  outline: none;
+}
+
+.calendar-mode__btn:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
 }
 
 .calendar-mode__btn[aria-pressed="true"] {
-  color: #171514;
-  background: var(--text);
+  color: var(--text);
+  background: rgba(227, 217, 195, 0.13);
+  box-shadow: inset 0 0 0 1px rgba(227, 217, 195, 0.24);
 }
 
 .calendar-dialog__header h2 {
@@ -929,7 +933,7 @@ body.calendar-open .full-player {
 
 .calendar-section {
   display: grid;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
 }
 
@@ -986,15 +990,7 @@ body.calendar-open .full-player {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   min-width: 0;
-  gap: 1px;
-  overflow: hidden;
-  background: var(--bg);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 10px;
-}
-
-.calendar-heatmap--week .calendar-day {
-  aspect-ratio: 1;
+  gap: 4px;
 }
 
 .calendar-heatmap--month {
@@ -1006,18 +1002,19 @@ body.calendar-open .full-player {
 }
 
 .calendar-day {
-  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   min-width: 0;
   aspect-ratio: 1;
-  padding: clamp(5px, 1.2vw, 8px);
-  color: inherit;
+  padding: clamp(4px, 1.2vw, 7px);
+  color: var(--text);
   font: inherit;
   text-align: left;
-  background: var(--day-color, #34454f);
+  background: var(--day-color);
   border: 0;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--day-color), var(--muted) 24%);
 }
 
 button.calendar-day {
@@ -1025,34 +1022,26 @@ button.calendar-day {
 }
 
 button.calendar-day:hover {
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.45);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--day-color), var(--text) 64%);
 }
 
 button.calendar-day:focus-visible {
   outline: none;
-  box-shadow: inset 0 0 0 2px #fff;
+  box-shadow: inset 0 0 0 2px var(--text);
 }
 
 .calendar-day__num {
   align-self: flex-start;
-  color: #fff;
   font-size: clamp(0.78rem, 2vw, 1.02rem);
   font-weight: 700;
   line-height: 1;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
 }
 
 .calendar-day__count {
   align-self: flex-end;
-  color: rgba(255, 255, 255, 0.85);
-  font-size: clamp(0.6rem, 1.5vw, 0.74rem);
+  color: color-mix(in srgb, var(--text) 90%, var(--day-color));
+  font-size: clamp(0.68rem, 1.7vw, 0.78rem);
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
-}
-
-.calendar-day--empty {
-  background: rgba(255, 255, 255, 0.045);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
 }
 
 .calendar-legend {
@@ -1067,16 +1056,8 @@ button.calendar-day:focus-visible {
 
 .calendar-legend__scale {
   flex: 1;
-  height: 10px;
+  height: 7px;
   border-radius: 999px;
-  background: linear-gradient(
-    90deg,
-    rgb(54, 69, 79) 0%,
-    rgb(47, 111, 106) 25%,
-    rgb(104, 165, 92) 50%,
-    rgb(216, 162, 60) 72%,
-    rgb(226, 81, 47) 100%
-  );
 }
 
 .calendar-tooltip {
@@ -1644,9 +1625,17 @@ body.has-player.calendar-open #fullCalendarModal .full-calendar {
   top: 50%;
 }
 
-.full-calendar-tooltip {
-  position: fixed;
+.full-calendar__tooltip-layer {
+  /* Keep tooltips in the scroller's touch path and stationary during their fade. */
+  position: sticky;
+  top: 0;
   z-index: 210;
+  height: 0;
+  pointer-events: none;
+}
+
+.full-calendar-tooltip {
+  position: absolute;
   width: max-content;
   max-width: min(280px, calc(100vw - 24px));
   padding: 10px 12px;

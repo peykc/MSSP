@@ -1,10 +1,4 @@
-const HEAT_STOPS = [
-  { t: 0, color: [54, 69, 79] },
-  { t: 0.25, color: [47, 111, 106] },
-  { t: 0.5, color: [104, 165, 92] },
-  { t: 0.72, color: [216, 162, 60] },
-  { t: 1, color: [226, 81, 47] },
-];
+import { heatmapColor, heatmapGradient } from "./heatmapPalette.js";
 
 const COLLECTIONS = [
   { kind: "old", label: "Old Testament" },
@@ -29,33 +23,6 @@ function getWeekday(date) {
   const time = Date.parse(`${date}T00:00:00Z`);
   if (!Number.isFinite(time)) return -1;
   return new Date(time).getUTCDay();
-}
-
-function heatColor(value) {
-  const clamped = Math.max(0, Math.min(1, value));
-  for (let index = 1; index < HEAT_STOPS.length; index += 1) {
-    const previous = HEAT_STOPS[index - 1];
-    const next = HEAT_STOPS[index];
-    if (clamped <= next.t) {
-      const span = next.t - previous.t || 1;
-      const ratio = (clamped - previous.t) / span;
-      const channels = previous.color.map((channel, channelIndex) =>
-        Math.round(channel + (next.color[channelIndex] - channel) * ratio),
-      );
-      return `rgb(${channels[0]}, ${channels[1]}, ${channels[2]})`;
-    }
-  }
-  const last = HEAT_STOPS[HEAT_STOPS.length - 1].color;
-  return `rgb(${last[0]}, ${last[1]}, ${last[2]})`;
-}
-
-const COLOR_GRADIENT = "linear-gradient(90deg, rgb(54, 69, 79) 0%, rgb(47, 111, 106) 25%, rgb(104, 165, 92) 50%, rgb(216, 162, 60) 72%, rgb(226, 81, 47) 100%)";
-const BRIGHTNESS_GRADIENT = "linear-gradient(90deg, hsl(28, 85%, 16%) 0%, hsl(28, 88%, 62%) 100%)";
-
-function brightnessColor(value) {
-  const clamped = Math.max(0, Math.min(1, value));
-  const lightness = 16 + (clamped * 46);
-  return `hsl(28, 86%, ${lightness.toFixed(1)}%)`;
 }
 
 /* Map each cell against only its section's counts so weekday / month /
@@ -95,10 +62,6 @@ export function createCalendarModal({ dom }) {
       button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
     }
     renderHeatmap(currentEpisodes);
-  }
-
-  function colorForIntensity(value) {
-    return heatmapMode === "brightness" ? brightnessColor(value) : heatColor(value);
   }
 
   const tooltip = document.createElement("div");
@@ -232,7 +195,7 @@ export function createCalendarModal({ dom }) {
     renderMonthGrid(dayCounts, dayBreakdown);
 
     if (legendScale) {
-      legendScale.style.background = heatmapMode === "brightness" ? BRIGHTNESS_GRADIENT : COLOR_GRADIENT;
+      legendScale.style.background = heatmapGradient(heatmapMode);
     }
   }
 
@@ -243,7 +206,7 @@ export function createCalendarModal({ dom }) {
       const fullName = WEEKDAY_FULL[index];
       const label = `${fullName}s, ${count} episodes. Old Testament ${breakdown[index].old}, New Testament ${breakdown[index].new}, PAYTCH ${breakdown[index].paytch}`;
       return `
-        <button type="button" class="calendar-day" aria-label="${label}" style="--day-color: ${colorForIntensity(intensity)}">
+        <button type="button" class="calendar-day" aria-label="${label}" style="--day-color: ${heatmapColor(intensity, heatmapMode)}">
           <strong class="calendar-day__num">${name}</strong>
           <span class="calendar-day__count">${count}</span>
         </button>
@@ -261,7 +224,7 @@ export function createCalendarModal({ dom }) {
       const fullName = MONTH_FULL[index];
       const label = `${fullName}, ${count} episodes. Old Testament ${breakdown[index].old}, New Testament ${breakdown[index].new}, PAYTCH ${breakdown[index].paytch}`;
       return `
-        <button type="button" class="calendar-day" aria-label="${label}" style="--day-color: ${colorForIntensity(intensity)}">
+        <button type="button" class="calendar-day" aria-label="${label}" style="--day-color: ${heatmapColor(intensity, heatmapMode)}">
           <strong class="calendar-day__num">${name}</strong>
           <span class="calendar-day__count">${count}</span>
         </button>
@@ -273,23 +236,18 @@ export function createCalendarModal({ dom }) {
   }
 
   function renderMonthGrid(counts, breakdown) {
-    const cellsMarkup = counts.map((count, index) => {
+    dom.calendarHeatmap.innerHTML = counts.map((count, index) => {
       const day = index + 1;
       const intensity = relativeIntensity(count, counts);
       const spread = breakdown[index];
       const label = `Day ${day}, ${count} episodes. Old Testament ${spread.old}, New Testament ${spread.new}, PAYTCH ${spread.paytch}`;
       return `
-        <button type="button" class="calendar-day" data-day="${day}" aria-label="${label}" style="--day-color: ${colorForIntensity(intensity)}">
+        <button type="button" class="calendar-day" data-day="${day}" aria-label="${label}" style="--day-color: ${heatmapColor(intensity, heatmapMode)}">
           <strong class="calendar-day__num">${day}</strong>
           <span class="calendar-day__count">${count}</span>
         </button>
       `;
-    });
-    const trailingBlanks = (7 - (counts.length % 7)) % 7;
-    for (let index = 0; index < trailingBlanks; index += 1) {
-      cellsMarkup.push('<div class="calendar-day calendar-day--empty" aria-hidden="true"></div>');
-    }
-    dom.calendarHeatmap.innerHTML = cellsMarkup.join("");
+    }).join("");
 
     const cells = [...dom.calendarHeatmap.querySelectorAll(".calendar-day[data-day]")];
     cells.forEach((cell, index) => bindCell(cell, `Day ${index + 1}`, breakdown[index]));

@@ -26,6 +26,7 @@ export function createCoverFilters({ dom, state, favoritesStore, onFiltersChange
     isOpen = false;
     toggleButton?.setAttribute("aria-expanded", "false");
     panel?.setAttribute("hidden", "");
+    if (panel) panel.inert = true;
     document.removeEventListener("pointerdown", outsideListener, true);
     document.removeEventListener("keydown", escapeListener);
     outsideListener = null;
@@ -37,6 +38,7 @@ export function createCoverFilters({ dom, state, favoritesStore, onFiltersChange
     isOpen = true;
     toggleButton?.setAttribute("aria-expanded", "true");
     panel?.removeAttribute("hidden");
+    if (panel) panel.inert = false;
 
     outsideListener = (event) => {
       if (menuRoot?.contains(event.target)) return;

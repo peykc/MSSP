@@ -381,14 +381,6 @@ p {
   background: transparent;
 }
 
-.launch__metrics {
-  --card-rule: rgba(255, 255, 255, 0.22);
-}
-
-.launch__metrics .collection-card__seal-tip {
-  background: transparent;
-}
-
 .collection-hero {
   position: relative;
   isolation: isolate;
@@ -458,8 +450,7 @@ p {
   margin: 0 auto 10px;
 }
 
-.collection-hero__rule,
-.collection-hero__book-rule {
+.collection-hero__rule {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -519,6 +510,7 @@ p {
 }
 
 .collection-hero__open-label {
+  font-family: "Spectral", serif;
   clip-path: inset(0 0 0 calc((1 - var(--archive-action-progress, 1)) * 100%));
 }
 
@@ -571,24 +563,12 @@ p {
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  padding: 15px 16px 16px;
+  padding: 0 16px 16px;
   color: #f0ebe3;
   background: transparent;
   border: 0;
   border-radius: 0;
   box-shadow: none;
-}
-
-.collection-hero__book-rule {
-  justify-content: center;
-  gap: 11px;
-  margin-bottom: 5px;
-}
-
-.collection-hero__book-rule svg {
-  width: 32px;
-  height: 32px;
-  color: #e3d9c3;
 }
 
 .collection-hero__total {
@@ -832,6 +812,7 @@ p {
 
 .launch__explore,
 .launch__browse,
+.launch__metrics,
 .launch__archive {
   display: grid;
   gap: 12px;
@@ -839,6 +820,7 @@ p {
 
 .launch__explore > h2,
 .launch__browse > h2,
+.launch__metrics > h2,
 .launch__archive > h2 {
   margin: 0;
   font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
@@ -1086,6 +1068,8 @@ p {
 }
 
 .explore-preview--calendar {
+  grid-template-rows: auto auto 1fr;
+  align-self: stretch;
   gap: 6px;
 }
 
@@ -1168,35 +1152,38 @@ p {
   height: 100%;
 }
 
+.explore-preview__legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1px, 1.3cqi, 6px);
+}
+
+.explore-preview__legend-glyph {
+  display: block;
+  width: clamp(20px, 8.5cqi, 27px);
+  height: auto;
+}
+
 .explore-preview--heatmap {
   gap: 9px;
 }
 
 .explore-preview__heat-grid {
-  overflow: hidden;
-  gap: 1px;
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 8px;
+  gap: 2px;
 }
 
 .explore-preview__heat {
   aspect-ratio: 1 / 0.82;
   min-width: 0;
-  background: var(--day-color, #34454f);
+  background: var(--day-color);
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--day-color), var(--muted) 24%);
 }
 
 .explore-preview__scale {
   height: 7px;
   border-radius: 999px;
-  background: linear-gradient(
-    90deg,
-    rgb(54, 69, 79) 0%,
-    rgb(47, 111, 106) 25%,
-    rgb(104, 165, 92) 50%,
-    rgb(216, 162, 60) 72%,
-    rgb(226, 81, 47) 100%
-  );
 }
 
 .explore-button:focus-visible {
@@ -1941,16 +1928,26 @@ p {
   .collection-card:is(:hover, :focus-visible) .collection-card__glyph-frame {
     color: var(--accent);
   }
-
 }
 
 @media (hover: none) and (pointer: coarse) {
+  .collection-hero__cover--hover {
+    opacity: var(--cover-color, 1);
+    transition: none;
+  }
+
+  .collection-card__cover {
+    filter: grayscale(calc(1 - var(--cover-color, 0))) brightness(calc(0.88 + 0.12 * var(--cover-color, 0)));
+  }
+
   .collection-card__glyph-frame {
-    color: var(--accent);
+    color: color-mix(in srgb, var(--accent) calc(var(--cover-color, 0) * 100%), #c0bbb5);
+    transition: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .collection-hero__cover,
   .collection-card__cover,
   .collection-card__glyph-frame {
     transition: none;
@@ -2082,12 +2079,5 @@ p {
   .collection-hero__legend span {
     font-size: 8px;
     letter-spacing: 0.12em;
-  }
-
-}
-
-@media (hover: none) and (pointer: coarse) {
-  .collection-hero__cover--hover {
-    opacity: 1;
   }
 }
